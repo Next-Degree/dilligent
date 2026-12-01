@@ -14,14 +14,17 @@ import type {
   InventoryDevice,
 } from '@trycompai/integration-platform';
 import { db } from '@db';
+import { orgParticipantMemberWhere } from '../../utils/org-participation';
 
 /**
  * Build a {@link DeviceInventoryProvider} scoped to one organization.
  *
- * Returns every device running the Dilligent device agent, the same agent
- * devices People > Devices lists. Devices imported by other integrations
- * (`source: integration`) are left out because those integrations evidence
- * their own inventories. The query is deferred until a check asks for it.
+ * Returns devices running the Dilligent device agent whose owner is an active
+ * participant of the organization, matching the agent devices People > Devices
+ * lists: deactivated members and platform admins (outside internal orgs) are
+ * excluded. Devices imported by other integrations (`source: integration`) are
+ * left out because those integrations evidence their own inventories. The
+ * query is deferred until a check asks for it.
  */
 export function createDeviceInventoryProvider({
   organizationId,
@@ -31,7 +34,14 @@ export function createDeviceInventoryProvider({
   return {
     getAgentDevices: async () => {
       const devices = await db.device.findMany({
-        where: { organizationId, source: 'agent' },
+        where: {
+          organizationId,
+          source: 'agent',
+          member: {
+            deactivated: false,
+            ...(await orgParticipantMemberWhere(organizationId)),
+          },
+        },
         select: {
           id: true,
           name: true,

@@ -1,12 +1,22 @@
 import { createDeviceInventoryProvider } from './device-inventory-provider';
 
 const findDevices = jest.fn();
+const orgParticipantMemberWhere = jest.fn();
 
 jest.mock('@db', () => ({
   db: {
     device: { findMany: (...args: unknown[]) => findDevices(...args) },
   },
 }));
+
+jest.mock('../../utils/org-participation', () => ({
+  orgParticipantMemberWhere: (...args: unknown[]) =>
+    orgParticipantMemberWhere(...args),
+}));
+
+const STAFF_EXCLUSION = {
+  AND: [{ user: { OR: [{ role: { not: 'admin' } }, { role: null }] } }],
+};
 
 interface DeviceRow {
   id: string;
@@ -43,6 +53,8 @@ const load = () =>
 describe('createDeviceInventoryProvider', () => {
   beforeEach(() => {
     findDevices.mockReset();
+    orgParticipantMemberWhere.mockReset();
+    orgParticipantMemberWhere.mockResolvedValue(STAFF_EXCLUSION);
   });
 
   it('does not query until a check asks for devices', () => {
@@ -51,14 +63,36 @@ describe('createDeviceInventoryProvider', () => {
     expect(findDevices).not.toHaveBeenCalled();
   });
 
-  it('reads only agent devices, scoped to the organization', async () => {
+  it('reads only agent devices of active participants, scoped to the organization', async () => {
+    findDevices.mockResolvedValue([]);
+
+    await load();
+
+    expect(orgParticipantMemberWhere).toHaveBeenCalledWith('org_1');
+    expect(findDevices).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          organizationId: 'org_1',
+          source: 'agent',
+          member: { deactivated: false, ...STAFF_EXCLUSION },
+        },
+      }),
+    );
+  });
+
+  it('keeps platform admins in internal orgs, where they are participants', async () => {
+    orgParticipantMemberWhere.mockResolvedValue({});
     findDevices.mockResolvedValue([]);
 
     await load();
 
     expect(findDevices).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { organizationId: 'org_1', source: 'agent' },
+        where: {
+          organizationId: 'org_1',
+          source: 'agent',
+          member: { deactivated: false },
+        },
       }),
     );
   });
