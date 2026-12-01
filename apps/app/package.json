@@ -79,7 +79,7 @@
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/vector": "^1.2.6",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/sandbox": "^4.1.0",
+    "@vercel/sandbox": "^5.0.0",
     "@vercel/sdk": "^1.28.69",
     "@xyflow/react": "^13.0.3",
     "ai": "^7.0.186",

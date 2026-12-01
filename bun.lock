@@ -293,7 +293,7 @@
         "@upstash/ratelimit": "^2.2.4",
         "@upstash/vector": "^1.2.6",
         "@vercel/analytics": "^2.0.1",
-        "@vercel/sandbox": "^4.1.0",
+        "@vercel/sandbox": "^5.0.0",
         "@vercel/sdk": "^1.28.69",
         "@xyflow/react": "^13.0.3",
         "ai": "^7.0.186",
@@ -3019,7 +3019,7 @@
 
     "@vercel/oidc": ["@vercel/oidc@3.2.0", "", {}, "sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug=="],
 
-    "@vercel/sandbox": ["@vercel/sandbox@4.1.0", "", { "dependencies": { "@vercel/detect-agent": "1.2.5", "@vercel/drives": "1.0.0", "@vercel/oidc": "4.0.0", "@workflow/serde": "4.1.0-beta.2", "async-retry": "1.3.3", "jose": "6.2.3", "jsonlines": "0.1.1", "lru-cache": "^10.4.3", "ms": "2.1.3", "picocolors": "^1.1.1", "tar-stream": "3.1.7", "undici": "^8.12.4", "xdg-app-paths": "5.1.0", "zod": "^4.6.7" } }, "sha512-i18DyS69fyHxKKhaxPtDSYqF89+kCjm4InHwhLf6mF/2za+dq1y31ggIrOyOIznhYAKNcke9D6myaFqcYehBDQ=="],
+    "@vercel/sandbox": ["@vercel/sandbox@5.0.0", "", { "dependencies": { "@vercel/detect-agent": "1.2.5", "@vercel/drives": "1.0.0", "@vercel/oidc": "4.0.0", "@workflow/serde": "4.1.0-beta.2", "async-retry": "1.3.3", "jose": "6.2.3", "jsonlines": "0.1.1", "lru-cache": "^10.4.3", "ms": "2.1.3", "picocolors": "^1.1.1", "tar-stream": "3.1.7", "undici": "^8.12.4", "xdg-app-paths": "5.1.0", "zod": "^4.6.7" } }, "sha512-wi7t2wMa7kTRpz27qIyTXig5IhPuExw5a84k6VtrlCLiKKzQnfKw/QqeZKQ3C4skc4OdAJGm7mUTKVphc1u5+Q=="],
 
     "@vercel/sdk": ["@vercel/sdk@1.28.69", "", { "dependencies": { "zod": "^3.25.0 || ^4.6.6" } }, "sha512-yTyx1o6i+F0nHGctTWenpi/VZn+9BW4jjZKLBGS4ceGpaToLD2iWk886E1ZJmTnHpJ1pNGxsI0aj9mtiX3LCtA=="],
 
