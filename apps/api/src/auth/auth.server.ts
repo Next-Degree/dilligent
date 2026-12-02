@@ -27,6 +27,7 @@ import {
   assertEmailChangeLinkOwner,
 } from './auth-request-policy';
 import { ADMIN_AUDIT_DESCRIPTIONS } from './admin-audit-events';
+import { authIpAddressOptions } from './auth-client-ip';
 import { assertMembershipRouteAllowed } from './membership-route-policy';
 import { mapMicrosoftProfileToUser } from './microsoft-email';
 import { assertMicrosoftSignUpVerified } from './microsoft-sign-up-policy';
@@ -250,6 +251,8 @@ export const auth = betterAuth({
     database: {
       generateId: false,
     },
+    // Key rate limits on the client IP Railway's edge sets (see auth-client-ip.ts).
+    ipAddress: authIpAddressOptions,
     // Prevent cookie collisions between environments.
     // Production keeps the default 'better-auth' prefix (unchanged).
     ...(cookieDomain === '.staging.withpickle.dev' && {
