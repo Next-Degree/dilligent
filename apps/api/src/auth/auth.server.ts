@@ -28,6 +28,7 @@ import {
 } from './auth-request-policy';
 import { ADMIN_AUDIT_DESCRIPTIONS } from './admin-audit-events';
 import { authIpAddressOptions } from './auth-client-ip';
+import { authRateLimitOptions } from './auth-rate-limit';
 import { assertMembershipRouteAllowed } from './membership-route-policy';
 import { mapMicrosoftProfileToUser } from './microsoft-email';
 import { assertMicrosoftSignUpVerified } from './microsoft-sign-up-policy';
@@ -230,6 +231,7 @@ export const auth = betterAuth({
   // Cross-subdomain cookies (.withpickle.dev) ensure the session works everywhere.
   baseURL: process.env.BASE_URL || 'http://localhost:3333',
   trustedOrigins: getBetterAuthTrustedOrigins(),
+  rateLimit: authRateLimitOptions,
   emailAndPassword: {
     // Not used — apps sign in via magic link, email OTP, and OAuth.
     enabled: false,
