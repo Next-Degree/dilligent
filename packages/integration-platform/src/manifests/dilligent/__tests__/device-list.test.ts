@@ -71,17 +71,11 @@ describe('deviceListCheck', () => {
     expect(passes[0]?.evidence).toMatchObject({ lastCheckIn: null });
   });
 
-  it('fails once at the organization level when no device runs the agent', async () => {
+  it('records nothing when no device runs the agent, leaving the task status alone', async () => {
     const { passes, fails } = await run([]);
 
     expect(passes).toHaveLength(0);
-    expect(fails).toHaveLength(1);
-    expect(fails[0]).toMatchObject({
-      resourceType: 'organization',
-      resourceId: 'device-inventory',
-      severity: 'medium',
-    });
-    expect(fails[0]?.remediation).toContain('Dilligent device agent');
+    expect(fails).toHaveLength(0);
   });
 
   it('errors instead of failing when the host supplies no inventory', async () => {

@@ -154,7 +154,13 @@ const scenarios: Scenario[] = [
   },
 ];
 
-const checkVerdict = ({ batches, now }: { batches: Scenario['batches']; now: Date }): Scenario['verdict'] => {
+const checkVerdict = ({
+  batches,
+  now,
+}: {
+  batches: Scenario['batches'];
+  now: Date;
+}): Scenario['verdict'] => {
   const completions: TrainingModuleCompletion[] = batches.flatMap(([cycle, days, moduleIds]) =>
     moduleIds.map((moduleId) => ({
       moduleId,
@@ -179,7 +185,13 @@ const checkVerdict = ({ batches, now }: { batches: Scenario['batches']; now: Dat
   return status === 'expired' ? 'expired' : 'incomplete';
 };
 
-const platformVerdict = ({ batches, now }: { batches: Scenario['batches']; now: Date }): Scenario['verdict'] => {
+const platformVerdict = ({
+  batches,
+  now,
+}: {
+  batches: Scenario['batches'];
+  now: Date;
+}): Scenario['verdict'] => {
   const status = assessTrainingGroup({
     group: GROUP,
     completions: batches.flatMap(([cycle, days, moduleIds]) =>

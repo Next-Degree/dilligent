@@ -27,7 +27,7 @@ export const dilligentManifest: IntegrationManifest = {
 
 Connecting turns the checks on. They run daily and set the Security Awareness Training task to done when every person required to take the training has finished it within the last year. People who joined in the last 30 days pass while they are still inside their onboarding window.
 
-They also evidence the Device List task with every device running the Dilligent device agent. That check fails only when no device runs the agent.`,
+They also evidence the Device List task with every device running the Dilligent device agent. When no device runs the agent, that check records nothing and leaves the task as it is, so another integration such as Mosyle can still evidence it.`,
     },
   },
 

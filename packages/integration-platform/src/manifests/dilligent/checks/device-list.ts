@@ -15,10 +15,10 @@ const ownerLabel = ({ owner }: InventoryDevice): string =>
  * Device List
  *
  * Evidences the device inventory kept by the Dilligent device agent: one
- * passing result per tracked device. Only an empty inventory fails, so this
- * check never turns the task red over a single unenrolled laptop; it answers
- * whether devices are tracked at all, the same question the Mosyle check asks
- * of Mosyle.
+ * passing result per tracked device. It never fails. Task status is decided
+ * per integration run and the last run wins, so a failure here would override
+ * an org that evidences its devices through Mosyle or a manual upload instead.
+ * With no agent devices it records nothing, which leaves the task untouched.
  *
  * Maps to: Device List
  */
@@ -42,17 +42,9 @@ export const deviceListCheck: IntegrationCheck = {
     const devices = await ctx.devices.getAgentDevices();
 
     if (devices.length === 0) {
-      ctx.fail({
-        title: 'No devices tracked by the Dilligent device agent',
-        description:
-          'No device in this organization runs the Dilligent device agent, so the device inventory is empty.',
-        resourceType: 'organization',
-        resourceId: 'device-inventory',
-        severity: 'medium',
-        remediation:
-          'Ask each employee to sign in to the employee portal and install the Dilligent device agent on their work devices. The check passes on its next run.',
-        evidence: { source: 'dilligent-device-agent', deviceCount: 0, checkedAt: now },
-      });
+      ctx.log(
+        'No device runs the Dilligent device agent; recording nothing so the Device List task keeps its current status',
+      );
       return;
     }
 
