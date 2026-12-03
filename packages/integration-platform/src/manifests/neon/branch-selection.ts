@@ -35,7 +35,9 @@ export function parseProductionBranches(variables: CheckVariableValues | undefin
   const raw = variables?.production_branch;
   if (raw === undefined || raw === null) return [];
 
-  const values = Array.isArray(raw) ? raw.map(String) : String(raw).split(',');
+  // Split list items on commas too, so the same text means the same thing
+  // whether it was saved as a string or as a list.
+  const values = (Array.isArray(raw) ? raw : [raw]).flatMap((value) => String(value).split(','));
   return values.map((value) => value.trim()).filter((value) => value.length > 0);
 }
 

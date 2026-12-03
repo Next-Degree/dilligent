@@ -41,6 +41,14 @@ describe('parseProductionBranches', () => {
     ]);
   });
 
+  it('splits list items on commas the same way as a text value', () => {
+    expect(parseProductionBranches({ production_branch: ['main, prod', 'staging'] })).toEqual([
+      'main',
+      'prod',
+      'staging',
+    ]);
+  });
+
   it('stringifies non-text values instead of treating them as blank', () => {
     // A value saved through the variables API can be a number or boolean.
     // Dropping it would read as "blank" and check the anonymized default.
