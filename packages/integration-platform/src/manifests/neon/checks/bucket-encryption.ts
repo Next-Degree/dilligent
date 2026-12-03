@@ -12,7 +12,7 @@ import {
 } from '../branch-selection';
 import { fetchNeonBranchStorage, listNeonBranchBuckets, listNeonBranches } from '../client';
 import { limitProjects, projectEvidence, resolveNeonScope } from '../scope';
-import type { BranchSelectedBy } from '../branch-selection';
+import type { SelectedBranch } from '../branch-selection';
 import type { NeonBranch, NeonBucket } from '../types';
 import { projectScopeVariables } from '../variables';
 
@@ -44,7 +44,7 @@ const describeBucket = (bucket: NeonBucket) => ({
   createdAt: bucket.created_at ?? null,
 });
 
-const branchEvidence = (branch: NeonBranch, selectedBy: BranchSelectedBy) => ({
+const branchEvidence = ({ branch, selectedBy }: SelectedBranch) => ({
   branchSelectedBy: selectedBy,
   branchId: branch.id,
   branchName: branch.name ?? null,
@@ -56,8 +56,9 @@ const branchEvidence = (branch: NeonBranch, selectedBy: BranchSelectedBy) => ({
  * Neon buckets are branchable object storage the customer creates and names.
  * This check reads the ones visible on each project's production branch (the
  * `production_branch` variable, or the default branch when that is blank) —
- * which includes buckets inherited from ancestor branches — and evidences encryption at rest against those
- * named buckets rather than against the platform in the abstract.
+ * which includes buckets inherited from ancestor branches — and evidences
+ * encryption at rest against those named buckets rather than against the
+ * platform in the abstract.
  *
  * Encryption itself has no per-bucket switch, so that half stays
  * provider-attested. `access_level` does vary per bucket, and a `public_read`
@@ -163,7 +164,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
           (why) =>
             `Could not read object storage state for branch "${branch.name ?? branch.id}": ${why}`,
           'Confirm the Neon API key still has access to this project, then re-run the check.',
-          branchEvidence(branch, selectedBy),
+          branchEvidence({ branch, selectedBy }),
         );
         continue;
       }
@@ -182,7 +183,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
               ? `Neon reported object storage unavailable for branch "${branchName}" with reason "${reason}".`
               : `Neon reported object storage unavailable for branch "${branchName}" without a readable reason, so a disabled feature could not be told apart from a loss of access.`,
             'Confirm the Neon API key still has access to this project and branch, then re-run the check.',
-            { ...branchEvidence(branch, selectedBy), storageReason: reason },
+            { ...branchEvidence({ branch, selectedBy }), storageReason: reason },
           );
           continue;
         }
@@ -196,7 +197,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
           resourceId: project.id,
           evidence: {
             ...base,
-            ...branchEvidence(branch, selectedBy),
+            ...branchEvidence({ branch, selectedBy }),
             objectStorageEnabled: false,
             storageReason: reason,
             bucketCount: 0,
@@ -216,7 +217,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
           (why) =>
             `Object storage is enabled for "${name}" but its buckets could not be listed: ${why}`,
           'Confirm the Neon API key can read buckets on this branch, then re-run the check.',
-          branchEvidence(branch, selectedBy),
+          branchEvidence({ branch, selectedBy }),
         );
         continue;
       }
@@ -229,7 +230,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
           resourceId: project.id,
           evidence: {
             ...base,
-            ...branchEvidence(branch, selectedBy),
+            ...branchEvidence({ branch, selectedBy }),
             objectStorageEnabled: true,
             bucketCount: 0,
           },
@@ -241,7 +242,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
         bucketCount++;
         const bucketEvidence = {
           ...base,
-          ...branchEvidence(branch, selectedBy),
+          ...branchEvidence({ branch, selectedBy }),
           ...describeBucket(bucket),
         };
 

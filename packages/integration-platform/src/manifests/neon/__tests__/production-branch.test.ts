@@ -40,6 +40,13 @@ describe('parseProductionBranches', () => {
       'production',
     ]);
   });
+
+  it('stringifies non-text values instead of treating them as blank', () => {
+    // A value saved through the variables API can be a number or boolean.
+    // Dropping it would read as "blank" and check the anonymized default.
+    expect(parseProductionBranches({ production_branch: 2024 })).toEqual(['2024']);
+    expect(parseProductionBranches({ production_branch: true })).toEqual(['true']);
+  });
 });
 
 describe('selectBranch', () => {
@@ -108,6 +115,16 @@ describe('dailyBackupsCheck with production_branch', () => {
     expect(recorded.passes).toHaveLength(0);
   });
 
+  it('fails rather than checking the default when the value is not text', async () => {
+    const recorded = makeNeonContext(anonDefault(), { production_branch: 2024 });
+    await dailyBackupsCheck.run(recorded.ctx);
+
+    expect(findByResourceId(recorded.fails, 'prj-a')?.title).toBe(
+      'Production branch not found: alpha',
+    );
+    expect(recorded.passes).toHaveLength(0);
+  });
+
   it('names the production branch when it has no daily schedule', async () => {
     const recorded = makeNeonContext(
       anonDefault({ backupSchedule: { 'prj-a:br-main': [{ frequency: 'weekly', day: 7 }] } }),
@@ -141,16 +158,27 @@ describe('logRetentionCheck with production_branch', () => {
     });
   });
 
-  it('records why the snapshot leg is missing when the configured branch is absent', async () => {
-    const recorded = makeNeonContext(anonDefault(), { production_branch: 'production' });
+  it('fails on a mistyped production branch even when the restore window alone would pass', async () => {
+    const recorded = makeNeonContext(
+      anonDefault({
+        projects: [
+          makeProject({ id: 'prj-a', name: 'alpha', history_retention_seconds: 30 * DAY }),
+        ],
+      }),
+      { production_branch: 'mian' },
+    );
     await logRetentionCheck.run(recorded.ctx);
 
     const failure = findByResourceId(recorded.fails, 'prj-a');
-    expect(failure?.evidence.snapshotReadError).toContain('"production"');
+    expect(failure?.title).toBe('Production branch not found: alpha');
+    expect(failure?.description).toContain('"mian"');
     expect(failure?.evidence).toMatchObject({
       snapshotBranchId: null,
-      satisfiedBy: 'restore-history',
+      requestedProductionBranches: ['mian'],
+      historyRetentionDays: 30,
     });
+    expect(recorded.passes).toHaveLength(0);
+    expect(recorded.requests.some((path) => path.includes('backup_schedule'))).toBe(false);
   });
 });
 
@@ -178,5 +206,6 @@ describe('bucketEncryptionCheck with production_branch', () => {
     const failure = findByResourceId(recorded.fails, 'prj-a');
     expect(failure?.title).toBe('Bucket encryption unknown: alpha');
     expect(failure?.description).toContain('"production"');
+    expect(recorded.requests.some((path) => path.includes('/storage'))).toBe(false);
   });
 });

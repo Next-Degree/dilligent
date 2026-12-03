@@ -21,21 +21,33 @@ export const productionBranchVariable: CheckVariable = {
     "Name or id (br-...) of the branch holding production data. Leave blank to use each project's default branch. If projects name production differently, list several separated by commas; each project uses the first one it has. A project with none of them fails rather than falling back to its default branch.",
 };
 
-/** The configured branch names/ids, in priority order. Empty means "use the default flag". */
+/**
+ * The configured branch names/ids, in priority order. Empty means "use the
+ * default flag", and only a missing or blank value means that.
+ *
+ * The Configure sheet always saves text, but the variables API also accepts
+ * numbers and booleans. Those are stringified rather than dropped: dropping
+ * them would read as blank and quietly check the default branch, which is the
+ * branch the customer set this variable to avoid. A stringified value that
+ * names no branch fails as "not found" instead.
+ */
 export function parseProductionBranches(variables: CheckVariableValues | undefined): string[] {
   const raw = variables?.production_branch;
-  const values = Array.isArray(raw) ? raw : typeof raw === 'string' ? raw.split(',') : [];
-  return values
-    .filter((value): value is string => typeof value === 'string')
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0);
+  if (raw === undefined || raw === null) return [];
+
+  const values = Array.isArray(raw) ? raw.map(String) : String(raw).split(',');
+  return values.map((value) => value.trim()).filter((value) => value.length > 0);
 }
 
 export type BranchSelectedBy = 'production_branch' | 'default_flag';
 
+export interface SelectedBranch {
+  branch: NeonBranch;
+  selectedBy: BranchSelectedBy;
+}
+
 export type BranchSelection =
-  | { branch: NeonBranch; selectedBy: BranchSelectedBy }
-  | { branch: undefined; reason: 'not-found' | 'no-default' | 'no-branches' };
+  SelectedBranch | { branch: undefined; reason: 'not-found' | 'no-default' | 'no-branches' };
 
 /**
  * The branch a check should evidence.

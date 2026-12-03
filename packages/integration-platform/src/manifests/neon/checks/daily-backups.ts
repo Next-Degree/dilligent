@@ -9,7 +9,7 @@ import {
   productionBranchVariable,
   selectBranch,
 } from '../branch-selection';
-import type { BranchSelectedBy } from '../branch-selection';
+import type { SelectedBranch } from '../branch-selection';
 import { fetchNeonBackupSchedule, listNeonBranches } from '../client';
 import { limitProjects, projectEvidence, resolveNeonScope } from '../scope';
 import type { NeonBackupScheduleEntry, NeonBranch } from '../types';
@@ -37,7 +37,7 @@ const describeSchedule = (schedule: NeonBackupScheduleEntry[]) =>
     retentionDays: toDays(entry.retention_seconds),
   }));
 
-const branchEvidence = (branch: NeonBranch, selectedBy: BranchSelectedBy) => ({
+const branchEvidence = ({ branch, selectedBy }: SelectedBranch) => ({
   branchSelectedBy: selectedBy,
   branchId: branch.id,
   branchName: branch.name ?? null,
@@ -143,7 +143,7 @@ export const dailyBackupsCheck: IntegrationCheck = {
           remediation: remediationForReadFailure(failure, remediation(role)),
           evidence: {
             ...base,
-            ...branchEvidence(branch, selectedBy),
+            ...branchEvidence({ branch, selectedBy }),
             error: failure.error,
             denied: failure.denied,
           },
@@ -154,7 +154,7 @@ export const dailyBackupsCheck: IntegrationCheck = {
       const evidence = {
         verification: API_VERIFIED,
         ...base,
-        ...branchEvidence(branch, selectedBy),
+        ...branchEvidence({ branch, selectedBy }),
         branchCount: branches.length,
         schedule: describeSchedule(schedule),
         historyRetentionSeconds: project.history_retention_seconds ?? null,

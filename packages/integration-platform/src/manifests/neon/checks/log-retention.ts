@@ -30,6 +30,12 @@ interface RetentionReading {
   /** The branch whose snapshot schedule was read, and how it was chosen. */
   snapshotBranchId: string | null;
   snapshotBranchSelectedBy: BranchSelectedBy | null;
+  /**
+   * Set when the configured production branch does not exist. That is a
+   * setting error, not a missing signal, so it fails the project rather than
+   * letting the restore window alone carry a pass.
+   */
+  missingProductionBranch: { description: string; remediation: string } | null;
 }
 
 /**
@@ -65,26 +71,36 @@ async function readRetention({
       ? project.history_retention_seconds
       : null;
 
-  const noBranch = { snapshotBranchId: null, snapshotBranchSelectedBy: null };
+  const noBranch = {
+    snapshotBranchId: null,
+    snapshotBranchSelectedBy: null,
+    missingProductionBranch: null,
+  };
 
   try {
     const branches = await listNeonBranches(ctx, project.id);
     const selection = selectBranch({ branches, requested });
     if (!selection.branch) {
       // No substitute branch: reading a snapshot schedule off an arbitrary
-      // branch would attribute its retention to the project. The restore-history
-      // leg still measures something real, so the reading degrades rather than
-      // failing outright — but it says which leg went missing and why.
+      // branch would attribute its retention to the project. Without a
+      // configured branch the restore-history leg still measures something
+      // real, so the reading degrades rather than failing outright. A
+      // configured branch that does not exist is flagged for the caller to fail.
+      const missing = describeMissingBranch({
+        projectName: project.name ?? project.id,
+        reason: selection.reason,
+        branchCount: branches.length,
+        requested,
+      });
       return {
         historySeconds,
         snapshotSeconds: null,
-        snapshotError: describeMissingBranch({
-          projectName: project.name ?? project.id,
-          reason: selection.reason,
-          branchCount: branches.length,
-          requested,
-        }).summary,
+        snapshotError: missing.summary,
         ...noBranch,
+        missingProductionBranch:
+          selection.reason === 'not-found'
+            ? { description: missing.description, remediation: missing.remediation }
+            : null,
       };
     }
 
@@ -100,6 +116,7 @@ async function readRetention({
       snapshotError: null,
       snapshotBranchId: branch.id,
       snapshotBranchSelectedBy: selectedBy,
+      missingProductionBranch: null,
     };
   } catch (error) {
     // Snapshots are plan-gated, so a denial here is a missing signal rather
@@ -169,6 +186,19 @@ export const logRetentionCheck: IntegrationCheck = {
           "Neon retains console/API audit logs for the duration set in your agreement with Neon; that period is not exposed by the API and is not measured here. Neon's Logs API caps any query window at 7 days, so application log retention cannot be evidenced at 28 days from the API either. What is measured here is the project's recoverable history.",
         checkedAt: scope.checkedAt,
       };
+
+      if (reading.missingProductionBranch) {
+        ctx.fail({
+          title: `Production branch not found: ${name}`,
+          description: reading.missingProductionBranch.description,
+          resourceType: 'neon_project',
+          resourceId: project.id,
+          severity: 'medium',
+          remediation: reading.missingProductionBranch.remediation,
+          evidence: { ...evidence, requestedProductionBranches: requested },
+        });
+        continue;
+      }
 
       if (effective.seconds === null) {
         ctx.fail({
