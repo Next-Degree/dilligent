@@ -4,12 +4,15 @@ import { remediationForReadFailure, toHttpReadFailure } from '../../http-read-fa
 import { API_VERIFIED, NEON_ATTESTATION, attestationEvidence, attestedClaim } from '../attestation';
 import type { NeonBranchStorage } from '../client';
 import {
-  fetchNeonBranchStorage,
-  listNeonBranchBuckets,
-  listNeonBranches,
-  pickDefaultBranch,
-} from '../client';
+  branchRole,
+  describeMissingBranch,
+  parseProductionBranches,
+  productionBranchVariable,
+  selectBranch,
+} from '../branch-selection';
+import { fetchNeonBranchStorage, listNeonBranchBuckets, listNeonBranches } from '../client';
 import { limitProjects, projectEvidence, resolveNeonScope } from '../scope';
+import type { SelectedBranch } from '../branch-selection';
 import type { NeonBranch, NeonBucket } from '../types';
 import { projectScopeVariables } from '../variables';
 
@@ -41,7 +44,8 @@ const describeBucket = (bucket: NeonBucket) => ({
   createdAt: bucket.created_at ?? null,
 });
 
-const branchEvidence = (branch: NeonBranch) => ({
+const branchEvidence = ({ branch, selectedBy }: SelectedBranch) => ({
+  branchSelectedBy: selectedBy,
   branchId: branch.id,
   branchName: branch.name ?? null,
 });
@@ -50,10 +54,11 @@ const branchEvidence = (branch: NeonBranch) => ({
  * Neon Bucket Encrypted
  *
  * Neon buckets are branchable object storage the customer creates and names.
- * This check reads the ones visible on each project's default branch — which
- * includes buckets inherited from ancestor branches, so the default branch
- * carries the canonical set — and evidences encryption at rest against those
- * named buckets rather than against the platform in the abstract.
+ * This check reads the ones visible on each project's production branch (the
+ * `production_branch` variable, or the default branch when that is blank) —
+ * which includes buckets inherited from ancestor branches — and evidences
+ * encryption at rest against those named buckets rather than against the
+ * platform in the abstract.
  *
  * Encryption itself has no per-bucket switch, so that half stays
  * provider-attested. `access_level` does vary per bucket, and a `public_read`
@@ -71,7 +76,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
   service: 'security',
   taskMapping: TASK_TEMPLATES.secureStorage,
   defaultSeverity: 'high',
-  variables: projectScopeVariables,
+  variables: [...projectScopeVariables, productionBranchVariable],
 
   run: async (ctx: CheckContext) => {
     ctx.log('Starting Neon bucket encryption check');
@@ -81,6 +86,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
 
     const attestation = attestationEvidence(NEON_ATTESTATION.objectStorage);
     const projects = limitProjects(ctx, scope);
+    const requested = parseProductionBranches(ctx.variables);
     let bucketCount = 0;
     let publicCount = 0;
     let storageEnabledCount = 0;
@@ -133,19 +139,21 @@ export const bucketEncryptionCheck: IntegrationCheck = {
         continue;
       }
 
-      const branch = pickDefaultBranch(branches);
-      if (!branch) {
-        unknown(
-          branches.length > 0
-            ? `Neon flagged no default branch among ${branches.length} branch(es) for "${name}", so there is no canonical branch whose buckets speak for the project.`
-            : `Neon project "${name}" has no branches, so its buckets cannot be listed.`,
-          branches.length > 0
-            ? "Set the project's default branch in Neon Console > Branches, then re-run the check."
-            : 'Confirm this project is still in use; delete it if it is not.',
-          { branchCount: branches.length },
-        );
+      const selection = selectBranch({ branches, requested });
+      if (!selection.branch) {
+        const missing = describeMissingBranch({
+          projectName: name,
+          reason: selection.reason,
+          branchCount: branches.length,
+          requested,
+        });
+        unknown(missing.description, missing.remediation, {
+          branchCount: branches.length,
+          requestedProductionBranches: requested,
+        });
         continue;
       }
+      const { branch, selectedBy } = selection;
 
       let storage: NeonBranchStorage;
       try {
@@ -156,7 +164,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
           (why) =>
             `Could not read object storage state for branch "${branch.name ?? branch.id}": ${why}`,
           'Confirm the Neon API key still has access to this project, then re-run the check.',
-          branchEvidence(branch),
+          branchEvidence({ branch, selectedBy }),
         );
         continue;
       }
@@ -175,7 +183,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
               ? `Neon reported object storage unavailable for branch "${branchName}" with reason "${reason}".`
               : `Neon reported object storage unavailable for branch "${branchName}" without a readable reason, so a disabled feature could not be told apart from a loss of access.`,
             'Confirm the Neon API key still has access to this project and branch, then re-run the check.',
-            { ...branchEvidence(branch), storageReason: reason },
+            { ...branchEvidence({ branch, selectedBy }), storageReason: reason },
           );
           continue;
         }
@@ -189,7 +197,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
           resourceId: project.id,
           evidence: {
             ...base,
-            ...branchEvidence(branch),
+            ...branchEvidence({ branch, selectedBy }),
             objectStorageEnabled: false,
             storageReason: reason,
             bucketCount: 0,
@@ -209,7 +217,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
           (why) =>
             `Object storage is enabled for "${name}" but its buckets could not be listed: ${why}`,
           'Confirm the Neon API key can read buckets on this branch, then re-run the check.',
-          branchEvidence(branch),
+          branchEvidence({ branch, selectedBy }),
         );
         continue;
       }
@@ -217,12 +225,12 @@ export const bucketEncryptionCheck: IntegrationCheck = {
       if (buckets.length === 0) {
         ctx.pass({
           title: `No buckets to encrypt: ${name}`,
-          description: `Object storage is enabled for "${name}" but the default branch holds no buckets.`,
+          description: `Object storage is enabled for "${name}" but the ${branchRole(selectedBy)} holds no buckets.`,
           resourceType: 'neon_project',
           resourceId: project.id,
           evidence: {
             ...base,
-            ...branchEvidence(branch),
+            ...branchEvidence({ branch, selectedBy }),
             objectStorageEnabled: true,
             bucketCount: 0,
           },
@@ -234,7 +242,7 @@ export const bucketEncryptionCheck: IntegrationCheck = {
         bucketCount++;
         const bucketEvidence = {
           ...base,
-          ...branchEvidence(branch),
+          ...branchEvidence({ branch, selectedBy }),
           ...describeBucket(bucket),
         };
 
