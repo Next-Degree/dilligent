@@ -24,6 +24,13 @@ describe('MagicLinkConfirm', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('shows the Dilligent logo, not the upstream brand', () => {
+    render(<MagicLinkConfirm params={PARAMS} navigate={vi.fn()} />);
+
+    expect(screen.getByRole('img', { name: 'Dilligent' })).toBeInTheDocument();
+    expect(screen.queryByText(/comp ai/i)).toBeNull();
+  });
+
   it('does not render the verify URL into the page', () => {
     const { container } = render(<MagicLinkConfirm params={PARAMS} navigate={vi.fn()} />);
 

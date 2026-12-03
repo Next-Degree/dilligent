@@ -1,6 +1,8 @@
 'use client';
 
-import { Alert, Button, Card, Heading, Logo, Stack, Text } from '@trycompai/design-system';
+import { Alert, Button, Card, Heading, Stack, Text } from '@trycompai/design-system';
+// The design system Logo is upstream branding; the Dilligent mark only exists here.
+import { Icons } from '@trycompai/ui/icons';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { buildMagicLinkVerifyUrl, type MagicLinkParams } from '../magic-link-params';
@@ -58,7 +60,7 @@ export function MagicLinkConfirm({ params, navigate = navigateTo }: MagicLinkCon
   return (
     <Card width="full">
       <Stack gap="lg" align="center">
-        <Logo />
+        <Icons.Logo width={40} height={40} />
         <Stack gap="sm" align="center">
           <Heading level="2">Sign in to Dilligent</Heading>
           <Text variant="muted">Click the button below to finish signing in.</Text>
@@ -66,9 +68,11 @@ export function MagicLinkConfirm({ params, navigate = navigateTo }: MagicLinkCon
         <Button size="xl" width="full" loading={isSigningIn} onClick={handleSignIn}>
           Sign in
         </Button>
-        <Text size="sm" variant="muted">
-          This link works once and expires one hour after it was sent.
-        </Text>
+        <div className="text-center">
+          <Text size="sm" variant="muted">
+            This link works once and expires one hour after it was sent.
+          </Text>
+        </div>
       </Stack>
     </Card>
   );
