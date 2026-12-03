@@ -27,6 +27,7 @@ import {
   assertEmailChangeLinkOwner,
 } from './auth-request-policy';
 import { ADMIN_AUDIT_DESCRIPTIONS } from './admin-audit-events';
+import { buildMagicLinkConfirmUrl, getAppUrl } from './magic-link-confirm-url';
 import { assertMembershipRouteAllowed } from './membership-route-policy';
 import { mapMicrosoftProfileToUser } from './microsoft-email';
 import { assertMicrosoftSignUpVerified } from './microsoft-sign-up-policy';
@@ -410,11 +411,7 @@ export const auth = betterAuth({
         if (process.env.NODE_ENV === 'development') {
           console.log('[Auth] Sending invitation to:', data.email);
         }
-        const appUrl =
-          process.env.NEXT_PUBLIC_APP_URL ??
-          process.env.BETTER_AUTH_URL ??
-          'https://app.withpickle.dev';
-        const inviteLink = `${appUrl}/invite/${data.invitation.id}`;
+        const inviteLink = `${getAppUrl()}/invite/${data.invitation.id}`;
         await triggerEmail({
           to: data.email,
           subject: `You've been invited to join ${data.organization.name} on Dilligent`,
@@ -458,18 +455,23 @@ export const auth = betterAuth({
       // magic-link-token-storage.spec.ts.
       storeToken: 'hashed',
       sendMagicLink: async ({ email, url }) => {
-        // The `url` from better-auth points to the API's verify endpoint
-        // and includes the callbackURL from the client's sign-in request.
-        // Flow: user clicks link → API verifies token & sets session cookie
-        // → API redirects (302) to callbackURL (the app).
+        // `url` is the API's one-time verify endpoint. The email links to the
+        // app's confirmation page instead, so email scanners that open links
+        // can't use up the token (see magic-link-confirm-url.ts).
+        // Flow: user opens link → clicks "Sign in" → API verifies the token,
+        // sets the session cookie → API redirects (302) to callbackURL.
+        const confirmUrl = buildMagicLinkConfirmUrl({
+          verifyUrl: url,
+          appUrl: getAppUrl(),
+        });
         if (process.env.NODE_ENV === 'development') {
           console.log('[Auth] Sending magic link to:', email);
-          console.log('[Auth] Magic link URL:', url);
+          console.log('[Auth] Magic link URL:', confirmUrl);
         }
         await triggerEmail({
           to: email,
           subject: 'Login to Dilligent',
-          react: MagicLinkEmail({ email, url }),
+          react: MagicLinkEmail({ email, url: confirmUrl }),
         });
       },
     }),

@@ -59,3 +59,28 @@ export const buildAuthCallbackUrl = (options?: {
   // Default to root
   return `${origin}/`;
 };
+
+/**
+ * Builds the URL better-auth redirects to when a magic link fails (expired,
+ * already used). It returns the user to the sign-in page, keeping the invite
+ * code or redirect so they can request a new link. better-auth appends
+ * `?error=<CODE>`, which the sign-in page shows as a message.
+ */
+export const buildAuthErrorCallbackUrl = (options?: {
+  inviteCode?: string;
+  redirectTo?: string;
+}): string => {
+  const { inviteCode, redirectTo } = options ?? {};
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+
+  const params = new URLSearchParams();
+  const safeRedirect = getSafeRedirectPath(redirectTo);
+  if (inviteCode) {
+    params.set('inviteCode', inviteCode);
+  } else if (safeRedirect) {
+    params.set('redirectTo', safeRedirect);
+  }
+
+  const query = params.toString();
+  return `${origin}/auth${query ? `?${query}` : ''}`;
+};

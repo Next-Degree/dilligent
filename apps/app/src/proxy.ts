@@ -58,6 +58,11 @@ export async function proxy(request: NextRequest) {
       return response;
     }
 
+    // Allow unauthenticated access to the magic link confirmation page
+    if (nextUrl.pathname === '/auth/magic-link') {
+      return response;
+    }
+
     // Allow unauthenticated access to unsubscribe routes
     if (nextUrl.pathname === '/unsubscribe' || nextUrl.pathname.startsWith('/unsubscribe/')) {
       return response;

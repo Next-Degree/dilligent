@@ -14,10 +14,11 @@ vi.mock('@/env.mjs', () => ({ env: {} }));
 // into the test; the redirect paths return before rendering the form.
 vi.mock('@/components/login-form', () => ({ LoginForm: () => null }));
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { createMockSession, createMockUser, mockAuthApi } from '@/test-utils/mocks/auth';
+import { render, screen } from '@testing-library/react';
 import { redirect } from 'next/navigation';
+import { beforeEach, describe, expect, it } from 'vitest';
 import Page from './page';
-import { mockAuthApi, createMockSession, createMockUser } from '@/test-utils/mocks/auth';
 
 const mockRedirect = vi.mocked(redirect);
 
@@ -57,5 +58,27 @@ describe('Auth page invite routing', () => {
     await expect(Page({ searchParams: Promise.resolve({}) })).rejects.toThrow('REDIRECT:/');
 
     expect(mockRedirect).toHaveBeenCalledWith('/');
+  });
+
+  it('shows why a sign-in link failed when better-auth sends the user back', async () => {
+    mockAuthApi.getSession.mockResolvedValue(null);
+
+    render(
+      await Page({
+        searchParams: Promise.resolve({ inviteCode: 'inv_abc123', error: 'INVALID_TOKEN' }),
+      }),
+    );
+
+    expect(
+      screen.getByText('This sign-in link has expired or was already used'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no error message on a normal visit', async () => {
+    mockAuthApi.getSession.mockResolvedValue(null);
+
+    render(await Page({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.queryByText(/sign-in link/i)).toBeNull();
   });
 });

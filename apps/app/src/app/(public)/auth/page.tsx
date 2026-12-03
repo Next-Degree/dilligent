@@ -15,6 +15,7 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { SignInLinkErrorAlert } from './components/SignInLinkErrorAlert';
 
 export const metadata: Metadata = {
   title: 'Login | Dilligent',
@@ -23,12 +24,12 @@ export const metadata: Metadata = {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ inviteCode?: string; redirectTo?: string }>;
+  searchParams: Promise<{ inviteCode?: string; redirectTo?: string; error?: string }>;
 }) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-  const { inviteCode, redirectTo } = await searchParams;
+  const { inviteCode, redirectTo, error } = await searchParams;
   const safeRedirectTo = getSafeRedirectPath(redirectTo);
 
   const orgId = session?.session?.activeOrganizationId;
@@ -62,6 +63,7 @@ export default async function Page({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6 pb-6 px-8">
+            <SignInLinkErrorAlert code={error} />
             <LoginForm
               inviteCode={inviteCode}
               redirectTo={safeRedirectTo}
