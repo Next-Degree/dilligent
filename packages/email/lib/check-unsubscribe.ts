@@ -1,6 +1,11 @@
 import { isDisabledByRoleDefaults, type RoleNotificationRecord } from './role-notification-defaults';
 
 export type { RoleNotificationRecord } from './role-notification-defaults';
+import {
+  isPlatformAdminBlocked,
+  PLATFORM_ADMIN_ROLE,
+  type OrganizationLookupDb,
+} from './platform-admin-email';
 
 const DEFAULT_PREFERENCES = {
   policyNotifications: true,
@@ -38,7 +43,8 @@ const ROLE_SETTING_FIELDS: Partial<Record<EmailPreferenceType, keyof RoleNotific
  * Given a list of email addresses, returns the set of emails that are
  * unsubscribed from the given preferenceType in the given org.
  *
- * Uses 3 DB queries total (regardless of list size) instead of up to 3N.
+ * Uses 3 DB queries total (4 when platform admins are in the list),
+ * regardless of list size, instead of up to 3N.
  * Fail-open: on any error, returns an empty set so all emails are sent.
  */
 export async function getUnsubscribedEmails(
@@ -76,7 +82,7 @@ export async function getUnsubscribedEmails(
         where: { organizationId: string };
       }) => Promise<Array<{ role: string } & RoleNotificationRecord>>;
     };
-  },
+  } & OrganizationLookupDb,
   emails: string[],
   preferenceType: EmailPreferenceType,
   organizationId: string,
@@ -96,10 +102,15 @@ export async function getUnsubscribedEmails(
 
     const unsubscribed = new Set<string>();
 
-    // Step 1: filter out platform admins and legacy all-or-nothing unsubscribes
+    // Step 1: filter out platform admins (outside internal orgs) and legacy
+    // all-or-nothing unsubscribes
+    const blockPlatformAdmins =
+      users.some((u) => u.role === PLATFORM_ADMIN_ROLE) &&
+      (await isPlatformAdminBlocked({ db, organizationId }));
     const survivingUsers: typeof users = [];
     for (const user of users) {
-      if (user.role === 'admin' || user.emailNotificationsUnsubscribed) {
+      const isBlockedAdmin = blockPlatformAdmins && user.role === PLATFORM_ADMIN_ROLE;
+      if (isBlockedAdmin || user.emailNotificationsUnsubscribed) {
         unsubscribed.add(user.email);
       } else {
         survivingUsers.push(user);
@@ -237,7 +248,7 @@ export async function isUserUnsubscribed(
         where: { organizationId: string; role: { in: string[] } };
       }) => Promise<RoleNotificationRecord[]>;
     };
-  },
+  } & OrganizationLookupDb,
   email: string,
   preferenceType?: EmailPreferenceType,
   organizationId?: string,
@@ -256,8 +267,11 @@ export async function isUserUnsubscribed(
       return false;
     }
 
-    // Platform admins never receive email notifications
-    if (user.role === 'admin') {
+    // Platform admins get no notification email outside internal orgs
+    if (
+      user.role === PLATFORM_ADMIN_ROLE &&
+      (await isPlatformAdminBlocked({ db, organizationId }))
+    ) {
       return true;
     }
 
