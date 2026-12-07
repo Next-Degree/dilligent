@@ -404,6 +404,13 @@ export class OrganizationService {
       findingNotifications: true,
     };
 
+    // The weekly digest is owner/admin only by default, custom roles included.
+    // Must match the sender's defaults in packages/email/lib/role-notification-defaults.ts
+    const CUSTOM_ROLE_DEFAULTS: Record<string, boolean> = {
+      ...ALL_ON,
+      weeklyTaskDigest: false,
+    };
+
     const [savedSettings, customRoles] = await Promise.all([
       db.roleNotificationSetting.findMany({ where: { organizationId } }),
       db.organizationRole.findMany({
@@ -455,7 +462,7 @@ export class OrganizationService {
               weeklyTaskDigest: saved.weeklyTaskDigest,
               findingNotifications: saved.findingNotifications,
             }
-          : ALL_ON,
+          : CUSTOM_ROLE_DEFAULTS,
       });
     }
 
