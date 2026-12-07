@@ -32,6 +32,11 @@ describe('isPlatformAdminBlocked', () => {
     expect(db.organization.findUnique).not.toHaveBeenCalled();
   });
 
+  it('blocks when the org lookup throws', async () => {
+    const db = { organization: { findUnique: vi.fn().mockRejectedValue(new Error('pool timeout')) } };
+    expect(await isPlatformAdminBlocked({ db, organizationId: ORG_ID })).toBe(true);
+  });
+
   it('blocks when the db cannot look up orgs', async () => {
     expect(await isPlatformAdminBlocked({ db: {}, organizationId: ORG_ID })).toBe(true);
   });
@@ -80,6 +85,14 @@ describe('isUserUnsubscribed: platform admins', () => {
     expect(await isUserUnsubscribed(db, 'staff@example.test')).toBe(true);
   });
 
+  it('blocks a platform admin when the org lookup throws', async () => {
+    const db = createSingleDb({ isInternal: false, role: 'admin' });
+    db.organization.findUnique.mockRejectedValue(new Error('pool timeout'));
+    expect(await isUserUnsubscribed(db, 'staff@example.test', 'weeklyTaskDigest', ORG_ID)).toBe(
+      true,
+    );
+  });
+
   it('does not look up the org for regular users', async () => {
     const db = createSingleDb({ isInternal: false, role: 'user' });
     expect(await isUserUnsubscribed(db, 'user@example.test', 'weeklyTaskDigest', ORG_ID)).toBe(
@@ -122,5 +135,18 @@ describe('getUnsubscribedEmails: platform admins', () => {
   it('blocks platform admins in a customer org', async () => {
     const result = await getUnsubscribedEmails(createBatchDb(false), emails, 'policyNotifications', ORG_ID);
     expect([...result]).toEqual(['staff@example.test']);
+  });
+
+  it('blocks only the platform admin when the org lookup throws', async () => {
+    const db = createBatchDb(true);
+    db.organization.findUnique.mockRejectedValue(new Error('pool timeout'));
+    const result = await getUnsubscribedEmails(db, emails, 'policyNotifications', ORG_ID);
+    expect([...result]).toEqual(['staff@example.test']);
+  });
+
+  it('looks up the org once per batch', async () => {
+    const db = createBatchDb(true);
+    await getUnsubscribedEmails(db, emails, 'policyNotifications', ORG_ID);
+    expect(db.organization.findUnique).toHaveBeenCalledTimes(1);
   });
 });

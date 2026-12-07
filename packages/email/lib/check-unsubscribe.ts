@@ -1,11 +1,11 @@
-import { isDisabledByRoleDefaults, type RoleNotificationRecord } from './role-notification-defaults';
-
-export type { RoleNotificationRecord } from './role-notification-defaults';
 import {
   isPlatformAdminBlocked,
   PLATFORM_ADMIN_ROLE,
   type OrganizationLookupDb,
 } from './platform-admin-email';
+import { isDisabledByRoleDefaults, type RoleNotificationRecord } from './role-notification-defaults';
+
+export type { RoleNotificationRecord } from './role-notification-defaults';
 
 const DEFAULT_PREFERENCES = {
   policyNotifications: true,

@@ -405,7 +405,9 @@ export class OrganizationService {
     };
 
     // The weekly digest is owner/admin only by default, custom roles included.
-    // Must match the sender's defaults in packages/email/lib/role-notification-defaults.ts
+    // The digest column must match packages/email/lib/role-notification-defaults.ts.
+    // The other columns here are display defaults only: the sender applies them
+    // to employee and contractor, not to auditors or custom roles.
     const CUSTOM_ROLE_DEFAULTS: Record<string, boolean> = {
       ...ALL_ON,
       weeklyTaskDigest: false,

@@ -15,8 +15,8 @@ export interface OrganizationLookupDb {
  * org (one the platform operator runs itself) they are regular members and
  * get email like everyone else. Mirrors the org participation rule.
  *
- * Fails closed: without an org or a way to look it up, platform admins are
- * still blocked.
+ * Fails closed: without an org, a way to look it up, or a successful lookup,
+ * platform admins are still blocked.
  */
 export async function isPlatformAdminBlocked({
   db,
@@ -27,10 +27,15 @@ export async function isPlatformAdminBlocked({
 }): Promise<boolean> {
   if (!organizationId || !db.organization) return true;
 
-  const org = await db.organization.findUnique({
-    where: { id: organizationId },
-    select: { isInternal: true },
-  });
-
-  return !org?.isInternal;
+  try {
+    const org = await db.organization.findUnique({
+      where: { id: organizationId },
+      select: { isInternal: true },
+    });
+    return !org?.isInternal;
+  } catch {
+    // Callers fail open on errors, so a failed lookup must not let platform
+    // admins through to a customer org's email.
+    return true;
+  }
 }
