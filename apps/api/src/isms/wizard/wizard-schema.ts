@@ -16,11 +16,7 @@ export const INTERNAL_AUDIT_APPROACHES = [
   'training_planned',
 ] as const;
 
-export const EU_REP_STATUSES = [
-  'appointed',
-  'not_required',
-  'pending',
-] as const;
+export const EU_REP_STATUSES = ['appointed', 'not_required', 'pending'] as const;
 
 /**
  * Suggested sector-regulator options surfaced by the wizard. Customers may also
@@ -84,10 +80,7 @@ export type WizardAnswers = z.infer<typeof wizardAnswersSchema>;
  */
 export const partialWizardAnswersSchema = z.object({
   deputySpo: deputySpoSchema.partial().optional(),
-  internalAuditApproach: z
-    .enum(INTERNAL_AUDIT_APPROACHES)
-    .nullable()
-    .optional(),
+  internalAuditApproach: z.enum(INTERNAL_AUDIT_APPROACHES).nullable().optional(),
   certificationBody: z.string().optional(),
   insurance: insuranceSchema.partial().optional(),
   sectorRegulators: z.array(z.string()).optional(),

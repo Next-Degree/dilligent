@@ -85,9 +85,9 @@ describe('TaskIntegrationChecksService', () => {
       slug: 'github',
     });
     mockedGetManifest.mockReturnValue(baseManifest as never);
-    mockedFindTask.mockResolvedValue({ id: TASK_ID });
+    mockedFindTask.mockResolvedValue({ id: TASK_ID } as never);
     mockConnectionService.updateConnectionMetadata.mockResolvedValue(
-      baseConnection,
+      baseConnection as never,
     );
   });
 

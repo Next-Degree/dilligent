@@ -241,7 +241,7 @@ describe('PeopleController', () => {
       mockPeopleService.create.mockResolvedValue(createdMember);
 
       const result = await controller.createMember(
-        dto,
+        dto as any,
         'org_123',
         mockAuthContext,
       );
@@ -272,7 +272,7 @@ describe('PeopleController', () => {
       mockPeopleService.bulkCreate.mockResolvedValue(bulkResult);
 
       const result = await controller.bulkCreateMembers(
-        dto,
+        dto as any,
         'org_123',
         mockAuthContext,
       );
@@ -314,7 +314,7 @@ describe('PeopleController', () => {
 
       const result = await controller.updateMember(
         'mem_1',
-        dto,
+        dto as any,
         'org_123',
         mockAuthContext,
       );
@@ -333,7 +333,7 @@ describe('PeopleController', () => {
 
       await controller.updateMember(
         'mem_1',
-        { backgroundCheckExempt: true },
+        { backgroundCheckExempt: true } as any,
         'org_123',
         mockAuthContext,
       );
@@ -377,12 +377,7 @@ describe('PeopleController', () => {
       };
       mockPeopleService.deleteById.mockResolvedValue(deleteResult);
 
-      await controller.deleteMember(
-        'mem_1',
-        'org_123',
-        mockAuthContext,
-        'true',
-      );
+      await controller.deleteMember('mem_1', 'org_123', mockAuthContext, 'true');
 
       expect(peopleService.deleteById).toHaveBeenCalledWith(
         'mem_1',

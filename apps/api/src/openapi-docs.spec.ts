@@ -13,6 +13,7 @@ jest.mock('./auth/auth.server', () => ({
 }));
 
 jest.mock('@thallesp/nestjs-better-auth', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { Module } = require('@nestjs/common');
   @Module({})
   class AuthModuleStub {
@@ -72,6 +73,7 @@ jest.mock('@trycompai/auth', () => {
 // Mock @db — keep all Prisma enums from @prisma/client, replace only the db instance
 // so that module-level enum references (e.g. IsEnum(CommentEntityType)) resolve correctly
 jest.mock('@db', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const prismaClient = require('@prisma/client');
   return {
     ...prismaClient,
@@ -281,7 +283,8 @@ describe('OpenAPI document', () => {
     ): { name: string; schema: SchemaLike } | undefined => {
       const operation = (
         document.paths[routePath] as
-          { post?: { requestBody?: unknown } } | undefined
+          | { post?: { requestBody?: unknown } }
+          | undefined
       )?.post;
       const bodySchema = (
         operation?.requestBody as

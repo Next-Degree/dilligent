@@ -66,11 +66,7 @@ interface AppEvidence {
   nativeApp?: boolean;
   anonymous?: boolean;
   scopeCatalog?: string[];
-  grantees?: Array<{
-    email?: string;
-    userKey?: string;
-    scopeIndices?: number[];
-  }>;
+  grantees?: Array<{ email?: string; userKey?: string; scopeIndices?: number[] }>;
 }
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
@@ -91,22 +87,12 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
  * marker that reports completeness *and* a non-zero user count gets there, which correctly
  * describes an organization where nobody has authorized anything.
  */
-export function planReconciliation({
-  rows,
-  now,
-}: ReconciliationInput): ReconciliationPlan {
+export function planReconciliation({ rows, now }: ReconciliationInput): ReconciliationPlan {
   if (rows.length === 0) {
-    return {
-      apps: [],
-      trustworthy: false,
-      untrustworthyReason: 'no-results',
-      collectedAt: null,
-    };
+    return { apps: [], trustworthy: false, untrustworthyReason: 'no-results', collectedAt: null };
   }
 
-  const marker = rows.find(
-    (row) => row.resourceType === INVENTORY_RESOURCE_TYPE,
-  );
+  const marker = rows.find((row) => row.resourceType === INVENTORY_RESOURCE_TYPE);
   const apps = regroupApps(rows);
   const collectedAt = marker?.collectedAt ?? null;
 
@@ -136,10 +122,7 @@ function assessTrust({
     return 'unsupported-schema';
   }
   if (evidence.complete !== true) return 'incomplete';
-  if (
-    typeof evidence.usersInspected !== 'number' ||
-    evidence.usersInspected <= 0
-  ) {
+  if (typeof evidence.usersInspected !== 'number' || evidence.usersInspected <= 0) {
     return 'no-users-inspected';
   }
   if (now.getTime() - marker.collectedAt.getTime() > FRESHNESS_WINDOW_MS) {
@@ -186,14 +169,11 @@ function regroupApps(rows: CheckResultRow[]): ObservedApp[] {
     // A later part may carry a display name an earlier one lacked.
     app.displayName ??= evidence.displayName ?? null;
 
-    const catalog = Array.isArray(evidence.scopeCatalog)
-      ? evidence.scopeCatalog
-      : [];
+    const catalog = Array.isArray(evidence.scopeCatalog) ? evidence.scopeCatalog : [];
     const granteeMap = granteesByApp.get(clientId)!;
 
     for (const grantee of evidence.grantees ?? []) {
-      const userKey =
-        typeof grantee.userKey === 'string' ? grantee.userKey : null;
+      const userKey = typeof grantee.userKey === 'string' ? grantee.userKey : null;
       const email = typeof grantee.email === 'string' ? grantee.email : null;
       if (!userKey && !email) continue;
 
@@ -211,9 +191,7 @@ function regroupApps(rows: CheckResultRow[]): ObservedApp[] {
 
   for (const [clientId, app] of byClientId) {
     app.grantees = [...(granteesByApp.get(clientId)?.values() ?? [])];
-    app.scopes = [
-      ...new Set(app.grantees.flatMap((grantee) => grantee.scopes)),
-    ];
+    app.scopes = [...new Set(app.grantees.flatMap((grantee) => grantee.scopes))];
   }
 
   return [...byClientId.values()];

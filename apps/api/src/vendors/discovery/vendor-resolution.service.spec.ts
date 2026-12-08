@@ -17,11 +17,7 @@ jest.mock('@db', () => ({
 
 import { VendorResolutionService } from './vendor-resolution.service';
 
-const candidate = (
-  overrides: Partial<
-    Parameters<VendorResolutionService['resolve']>[0]['candidate']
-  > = {},
-) => ({
+const candidate = (overrides: Partial<Parameters<VendorResolutionService['resolve']>[0]['candidate']> = {}) => ({
   externalAppId: 'client.id',
   displayName: 'Notion',
   nativeApp: false,
@@ -42,28 +38,15 @@ describe('VendorResolutionService', () => {
   });
 
   const resolve = (overrides = {}) =>
-    service.resolve({
-      candidate: candidate(overrides),
-      organizationId: 'org_1',
-    });
+    service.resolve({ candidate: candidate(overrides), organizationId: 'org_1' });
 
   describe('precedence', () => {
     it('prefers an existing vendor over every other tier', async () => {
       mockDb.vendor.findMany.mockResolvedValue([
-        {
-          id: 'vnd_1',
-          name: 'Notion',
-          website: 'https://notion.so',
-          description: 'Docs',
-        },
+        { id: 'vnd_1', name: 'Notion', website: 'https://notion.so', description: 'Docs' },
       ]);
       mockDb.globalVendors.findMany.mockResolvedValue([
-        {
-          website: 'https://notion.so',
-          company_name: 'Notion',
-          legal_name: null,
-          company_description: 'Catalogue',
-        },
+        { website: 'https://notion.so', company_name: 'Notion', legal_name: null, company_description: 'Catalogue' },
       ]);
 
       const outcome = await resolve();
@@ -94,11 +77,7 @@ describe('VendorResolutionService', () => {
 
     it('falls to integration definitions when the catalogue has no match', async () => {
       mockDb.dynamicIntegration.findMany.mockResolvedValue([
-        {
-          name: 'Notion',
-          description: 'Notion integration',
-          baseUrl: 'https://api.notion.com/v1',
-        },
+        { name: 'Notion', description: 'Notion integration', baseUrl: 'https://api.notion.com/v1' },
       ]);
 
       const outcome = await resolve();
@@ -165,15 +144,12 @@ describe('VendorResolutionService', () => {
       expect(outcome.eligibleForInference).toBe(false);
     });
 
-    it.each([null, '', '   '])(
-      'leaves display name %p unresolved',
-      async (displayName) => {
-        const outcome = await resolve({ displayName });
+    it.each([null, '', '   '])('leaves display name %p unresolved', async (displayName) => {
+      const outcome = await resolve({ displayName });
 
-        expect(outcome.method).toBe('unresolved');
-        expect(outcome.eligibleForInference).toBe(false);
-      },
-    );
+      expect(outcome.method).toBe('unresolved');
+      expect(outcome.eligibleForInference).toBe(false);
+    });
 
     it('never queries the register for an unusable name', async () => {
       await resolve({ displayName: null });
@@ -183,17 +159,15 @@ describe('VendorResolutionService', () => {
   });
 
   describe('first-party applications', () => {
-    it.each([
-      'Google Drive',
-      'Google Chrome',
-      'YouTube',
-      'Android Device Manager',
-    ])('auto-ignores %s with a recorded reason', async (displayName) => {
-      const outcome = await resolve({ displayName });
+    it.each(['Google Drive', 'Google Chrome', 'YouTube', 'Android Device Manager'])(
+      'auto-ignores %s with a recorded reason',
+      async (displayName) => {
+        const outcome = await resolve({ displayName });
 
-      expect(outcome.autoIgnoreReason).toContain('First-party');
-      expect(outcome.eligibleForInference).toBe(false);
-    });
+        expect(outcome.autoIgnoreReason).toContain('First-party');
+        expect(outcome.eligibleForInference).toBe(false);
+      },
+    );
 
     it('does not auto-ignore a third-party app merely for being a native client', async () => {
       // Genuine third-party desktop clients set nativeApp; treating that as first-party
@@ -213,9 +187,7 @@ describe('VendorResolutionService', () => {
     });
 
     it('degrades to the next tier when integrations cannot be read', async () => {
-      mockDb.dynamicIntegration.findMany.mockRejectedValue(
-        new Error('db down'),
-      );
+      mockDb.dynamicIntegration.findMany.mockRejectedValue(new Error('db down'));
 
       const outcome = await resolve({ displayName: 'Some Tool' });
 

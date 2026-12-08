@@ -29,9 +29,7 @@ function hashRows(rows: string[]): string {
 export function fingerprintParties(
   rows: Array<{ id: string; name: string; category: string }>,
 ): string {
-  return hashRows(
-    rows.map((row) => JSON.stringify([row.id, row.name, row.category])),
-  );
+  return hashRows(rows.map((row) => JSON.stringify([row.id, row.name, row.category])));
 }
 
 /**

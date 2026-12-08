@@ -274,12 +274,7 @@ export async function signInAndClassify({
   if (outcome === 'needs_2fa' && credentials.totpCode) {
     const fresh = await resolveCredentials();
     if (fresh?.totpCode) {
-      await performCredentialLogin({
-        stagehand,
-        credentials: fresh,
-        log,
-        usernameLabel,
-      });
+      await performCredentialLogin({ stagehand, credentials: fresh, log, usernameLabel });
       outcome = await classifyLoginOutcome(stagehand);
     }
   }

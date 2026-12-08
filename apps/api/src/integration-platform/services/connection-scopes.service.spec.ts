@@ -26,10 +26,7 @@ jest.mock('@trycompai/integration-platform', () => ({
 
 type Credentials = Record<string, string | string[]> | null;
 
-function makeService(
-  credentials: Credentials,
-  providerSlug = 'google-workspace',
-) {
+function makeService(credentials: Credentials, providerSlug = 'google-workspace') {
   const connectionRepository = {
     findById: jest.fn().mockResolvedValue({
       id: 'icn_1',
@@ -88,13 +85,9 @@ describe('ConnectionScopesService', () => {
   });
 
   it('splits the space-delimited grant the OAuth spec defines', async () => {
-    const { service } = makeService({
-      scope: `${REQUIRED[0]}  ${REQUIRED[1]}`,
-    });
+    const { service } = makeService({ scope: `${REQUIRED[0]}  ${REQUIRED[1]}` });
 
-    expect((await service.getScopeStatus('icn_1')).grantedScopes).toEqual(
-      REQUIRED,
-    );
+    expect((await service.getScopeStatus('icn_1')).grantedScopes).toEqual(REQUIRED);
   });
 
   describe('hasScope', () => {

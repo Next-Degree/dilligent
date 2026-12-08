@@ -10,7 +10,10 @@ import {
   runChecksOnServer,
   type RunAllChecksResult,
 } from './run-checks-on-server';
-import { isActiveDynamicProvider, shouldRunOnServer } from './dynamic-provider';
+import {
+  isActiveDynamicProvider,
+  shouldRunOnServer,
+} from './dynamic-provider';
 import { createDirectoryProvider } from '../../integration-platform/utils/directory-provider';
 import { createTrainingProvider } from '../../integration-platform/utils/training-provider';
 

@@ -124,7 +124,7 @@ describe('EvidenceExportController', () => {
       'tsk_1',
       'true',
       req as unknown as import('express').Request,
-      res,
+      res as unknown as import('express').Response,
     );
 
     expect(tasks.verifyTaskAccess).toHaveBeenCalledWith('org_1', 'tsk_1');
@@ -159,7 +159,7 @@ describe('EvidenceExportController', () => {
       'tsk_1',
       undefined as unknown as string,
       req as unknown as import('express').Request,
-      res,
+      res as unknown as import('express').Response,
     );
 
     expect(service.streamTaskEvidenceZip).toHaveBeenCalledWith(
@@ -183,7 +183,7 @@ describe('EvidenceExportController', () => {
       'tsk_1',
       'false',
       req as unknown as import('express').Request,
-      res,
+      res as unknown as import('express').Response,
     );
 
     expect(archive.abort).not.toHaveBeenCalled();
@@ -212,7 +212,7 @@ describe('EvidenceExportController', () => {
       'tsk_1',
       'false',
       req as unknown as import('express').Request,
-      res,
+      res as unknown as import('express').Response,
     );
 
     // Successful flow: archiver finishes, writableFinished becomes true before

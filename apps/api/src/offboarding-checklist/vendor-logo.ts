@@ -9,9 +9,7 @@
 const DEFAULT_LOGO_DEV_TOKEN = 'pk_X-1ZO13GSgeOoUrIuJ6GMQ';
 
 /** Hostname of a vendor website, or null when there is nothing usable to derive one from. */
-export function vendorDomain(
-  website: string | null | undefined,
-): string | null {
+export function vendorDomain(website: string | null | undefined): string | null {
   if (!website) return null;
   const domain = website
     .trim()

@@ -23,9 +23,7 @@ const CONNECTION = {
 };
 
 function makeService(providerSlug: string) {
-  const connectionRepository = {
-    findById: jest.fn().mockResolvedValue(CONNECTION),
-  };
+  const connectionRepository = { findById: jest.fn().mockResolvedValue(CONNECTION) };
   const providerRepository = {
     findById: jest.fn().mockResolvedValue({ id: 'prv_1', slug: providerSlug }),
   };
@@ -50,10 +48,7 @@ describe('AutoCheckRunnerService — vendor discovery on connect', () => {
 
     await service.tryAutoRunChecks('icn_1');
 
-    expect(triggeredTaskIds()).toEqual([
-      'run-connection-checks',
-      'run-vendor-discovery',
-    ]);
+    expect(triggeredTaskIds()).toEqual(['run-connection-checks', 'run-vendor-discovery']);
     expect(mockTrigger).toHaveBeenLastCalledWith('run-vendor-discovery', {
       connectionId: 'icn_1',
       organizationId: 'org_1',

@@ -28,8 +28,7 @@ export function buildDiscoveredVendorDescription({
 
   const label = SOURCE_LABELS[source] ?? source;
   const date = discoveredAt.toISOString().slice(0, 10);
-  const people =
-    granteeCount === 1 ? '1 employee has' : `${granteeCount} employees have`;
+  const people = granteeCount === 1 ? '1 employee has' : `${granteeCount} employees have`;
 
   return `Discovered via ${label} on ${date}. ${people} granted access.`;
 }

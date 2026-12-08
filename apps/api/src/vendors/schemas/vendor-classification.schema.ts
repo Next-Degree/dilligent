@@ -13,10 +13,7 @@ import {
  * client with a strict enum decoder would reject a perfectly ordinary read.
  * Requests keep `VENDOR_CATEGORIES`; only what we hand back is widened.
  */
-const READABLE_VENDOR_CATEGORIES = [
-  ...VENDOR_CATEGORIES,
-  ...LEGACY_VENDOR_CATEGORIES,
-];
+const READABLE_VENDOR_CATEGORIES = [...VENDOR_CATEGORIES, ...LEGACY_VENDOR_CATEGORIES];
 
 /**
  * What each classification dimension means, in the words the public API docs use.

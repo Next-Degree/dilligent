@@ -50,9 +50,7 @@ export const vendorDiscoverySchedule = schedules.task({
       })),
     );
 
-    logger.info(
-      `Dispatched vendor discovery for ${connections.length} connection(s)`,
-    );
+    logger.info(`Dispatched vendor discovery for ${connections.length} connection(s)`);
     return { success: true, triggered: connections.length };
   },
 });

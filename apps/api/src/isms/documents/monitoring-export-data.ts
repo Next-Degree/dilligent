@@ -102,7 +102,9 @@ function currentValueText(metric: MetricWithExportIncludes): string {
   if (!latest) return '—';
   const key = toPeriodKey(latest.periodStart);
   if (!key) return latest.value;
-  const label = metric.cadence ? periodLabel(metric.cadence, key) : key;
+  const label = metric.cadence
+    ? periodLabel(metric.cadence as MetricCadenceValue, key)
+    : key;
   return `${latest.value} (${label})`;
 }
 

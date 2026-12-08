@@ -131,7 +131,8 @@ const UNAUTHORIZED: ApiResponseOptions = {
 
 const FORBIDDEN: ApiResponseOptions = {
   status: 403,
-  description: 'Forbidden - User does not have permission to access this risk',
+  description:
+    'Forbidden - User does not have permission to access this risk',
   content: {
     'application/json': {
       schema: {

@@ -63,7 +63,7 @@ function fromAzureEvidence(
     input.evidence && typeof input.evidence.alertType === 'string'
       ? input.evidence.alertType
       : input.evidence && typeof input.evidence.serviceName === 'string'
-        ? input.evidence.serviceName
+        ? (input.evidence.serviceName as string)
         : null;
 
   const subject = alertType ?? 'this configuration';

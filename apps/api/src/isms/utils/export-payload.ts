@@ -292,7 +292,8 @@ export async function buildDraftSnapshot(
   const rolesExtras = await resolveRolesExtras(document);
   const monitoringExtras = await resolveMonitoringExtras(document);
   const internalAuditExtras = await resolveInternalAuditExtras(document);
-  const managementReviewExtras = await resolveManagementReviewExtras(document);
+  const managementReviewExtras =
+    await resolveManagementReviewExtras(document);
   const riskTreatmentExtras = await resolveRiskTreatmentExtras(document);
   const input = buildExportInput({
     document,

@@ -558,11 +558,13 @@ describe('background checks', () => {
       >);
 
       const identityClient = {
-        createBackgroundCheck: jest.fn().mockResolvedValue({
-          id: 'check_new',
-          status: 'invited',
-          candidateUrl: 'https://c/x',
-        }),
+        createBackgroundCheck: jest
+          .fn()
+          .mockResolvedValue({
+            id: 'check_new',
+            status: 'invited',
+            candidateUrl: 'https://c/x',
+          }),
       };
       const paymentService = { charge: jest.fn(), refund: jest.fn() };
       const service = new BackgroundChecksService(

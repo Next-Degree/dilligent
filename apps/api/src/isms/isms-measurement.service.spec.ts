@@ -93,8 +93,8 @@ describe('IsmsMeasurementService', () => {
         args({ metricId: 'met_1', periodStart: '2026-02-01', value: '98%' }),
       );
 
-      const data = (mockDb.ismsMeasurement.create as jest.Mock).mock.calls[0][0]
-        .data;
+      const data = (mockDb.ismsMeasurement.create as jest.Mock).mock
+        .calls[0][0].data;
       // recordedAt is not client-writable: absent here, the DB default (now())
       // stamps the honest recording date.
       expect(data.recordedAt).toBeUndefined();
@@ -161,7 +161,7 @@ describe('IsmsMeasurementService', () => {
           metricId: 'met_1',
           periodStart: '2026-07-01',
           value: '1',
-        },
+        } as never,
       });
 
       expect(
@@ -260,7 +260,7 @@ describe('IsmsMeasurementService', () => {
       await service.update({
         measurementId: 'msr_1',
         organizationId: 'org_1',
-        dto: { value: ' 97% ', note: 'corrected' },
+        dto: { value: ' 97% ', note: 'corrected' } as never,
       });
 
       const { data } = (mockDb.ismsMeasurement.update as jest.Mock).mock
@@ -290,7 +290,7 @@ describe('IsmsMeasurementService', () => {
         service.update({
           measurementId: 'msr_1',
           organizationId: 'org_1',
-          dto: { periodStart: '2026-06-01' },
+          dto: { periodStart: '2026-06-01' } as never,
         }),
       ).rejects.toThrow(BadRequestException);
     });

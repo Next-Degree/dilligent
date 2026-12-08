@@ -308,8 +308,7 @@ export class CheckRunRepository {
             {
               connectionId: g.connectionId,
               checkId: g.checkId,
-              providerSlug:
-                providerSlugByConnectionId.get(g.connectionId) ?? null,
+              providerSlug: providerSlugByConnectionId.get(g.connectionId) ?? null,
               lastAttemptAt: g._max.createdAt,
             },
           ]

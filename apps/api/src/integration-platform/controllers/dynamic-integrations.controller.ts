@@ -79,9 +79,9 @@ export class DynamicIntegrationsController {
       logoUrl: def.logoUrl,
       docsUrl: def.docsUrl,
       baseUrl: def.baseUrl,
-      defaultHeaders: def.defaultHeaders,
+      defaultHeaders: def.defaultHeaders as unknown as Prisma.InputJsonValue,
       authConfig: def.authConfig as unknown as Prisma.InputJsonValue,
-      capabilities: def.capabilities,
+      capabilities: def.capabilities as unknown as Prisma.InputJsonValue,
       supportsMultipleConnections: def.supportsMultipleConnections,
       syncDefinition: validatedSyncDef
         ? (JSON.parse(
@@ -93,7 +93,7 @@ export class DynamicIntegrationsController {
             JSON.stringify(validatedDeviceSyncDef),
           ) as Prisma.InputJsonValue)
         : null,
-      services: def.services ?? undefined,
+      services: (def.services as unknown as Prisma.InputJsonValue) ?? undefined,
     });
 
     // Delete checks not in the new definition, then upsert the rest
@@ -128,7 +128,7 @@ export class DynamicIntegrationsController {
       slug: def.slug,
       name: def.name,
       category: def.category,
-      capabilities: def.capabilities ?? ['checks'],
+      capabilities: (def.capabilities as unknown as string[]) ?? ['checks'],
       isActive: true,
     });
 
@@ -191,9 +191,9 @@ export class DynamicIntegrationsController {
       logoUrl: def.logoUrl,
       docsUrl: def.docsUrl,
       baseUrl: def.baseUrl,
-      defaultHeaders: def.defaultHeaders,
+      defaultHeaders: def.defaultHeaders as unknown as Prisma.InputJsonValue,
       authConfig: def.authConfig as unknown as Prisma.InputJsonValue,
-      capabilities: def.capabilities,
+      capabilities: def.capabilities as unknown as Prisma.InputJsonValue,
       supportsMultipleConnections: def.supportsMultipleConnections,
       syncDefinition: validatedSyncDefCreate
         ? (JSON.parse(
@@ -227,7 +227,7 @@ export class DynamicIntegrationsController {
       slug: def.slug,
       name: def.name,
       category: def.category,
-      capabilities: def.capabilities ?? ['checks'],
+      capabilities: (def.capabilities as unknown as string[]) ?? ['checks'],
       isActive: true,
     });
 

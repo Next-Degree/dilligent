@@ -2,11 +2,7 @@
 // carry them — an empty db mock makes the DTO module throw before any test runs.
 jest.mock('@db', () => ({
   db: {},
-  DiscoveredVendorStatus: {
-    pending: 'pending',
-    approved: 'approved',
-    ignored: 'ignored',
-  },
+  DiscoveredVendorStatus: { pending: 'pending', approved: 'approved', ignored: 'ignored' },
   VendorCategory: {
     cloud_infrastructure: 'cloud_infrastructure',
     engineering_developer_tools: 'engineering_developer_tools',

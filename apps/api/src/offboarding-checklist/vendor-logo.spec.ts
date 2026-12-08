@@ -27,28 +27,25 @@ describe('vendorLogoUrl', () => {
 
   it('prefers a stored logo over a derived one', () => {
     expect(
-      vendorLogoUrl({
-        logoUrl: 'https://cdn.example.com/logo.png',
-        website: 'https://slack.com',
-      }),
+      vendorLogoUrl({ logoUrl: 'https://cdn.example.com/logo.png', website: 'https://slack.com' }),
     ).toBe('https://cdn.example.com/logo.png');
   });
 
   it('derives a logo from the vendor domain', () => {
     delete process.env.LOGO_DEV_TOKEN;
 
-    expect(
-      vendorLogoUrl({ logoUrl: null, website: 'https://slack.com' }),
-    ).toContain('img.logo.dev/slack.com');
+    expect(vendorLogoUrl({ logoUrl: null, website: 'https://slack.com' })).toContain(
+      'img.logo.dev/slack.com',
+    );
   });
 
   it('uses the configured token when one is set', () => {
     // Hardcoding it means a self-hosted instance burns someone else's account quota.
     process.env.LOGO_DEV_TOKEN = 'pk_configured';
 
-    expect(
-      vendorLogoUrl({ logoUrl: null, website: 'https://slack.com' }),
-    ).toContain('token=pk_configured');
+    expect(vendorLogoUrl({ logoUrl: null, website: 'https://slack.com' })).toContain(
+      'token=pk_configured',
+    );
   });
 
   it('returns null when there is nothing to derive from', () => {

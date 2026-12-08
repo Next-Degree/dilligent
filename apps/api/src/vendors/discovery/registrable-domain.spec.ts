@@ -8,9 +8,7 @@ describe('registrableDomain', () => {
   });
 
   it('accepts full URLs as well as bare hostnames', () => {
-    expect(registrableDomain('https://app.slack.com/client/T1')).toBe(
-      'slack.com',
-    );
+    expect(registrableDomain('https://app.slack.com/client/T1')).toBe('slack.com');
     expect(registrableDomain('http://slack.com')).toBe('slack.com');
   });
 
@@ -42,8 +40,6 @@ describe('registrableDomain', () => {
   });
 
   it('distinguishes different registrable domains', () => {
-    expect(registrableDomain('slack.com')).not.toBe(
-      registrableDomain('slack.io'),
-    );
+    expect(registrableDomain('slack.com')).not.toBe(registrableDomain('slack.io'));
   });
 });

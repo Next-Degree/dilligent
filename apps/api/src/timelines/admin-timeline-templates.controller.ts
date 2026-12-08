@@ -32,7 +32,9 @@ import { PhaseCompletionType } from '@db';
   }),
 )
 export class AdminTimelineTemplatesController {
-  constructor(private readonly templatesService: TimelinesTemplatesService) {}
+  constructor(
+    private readonly templatesService: TimelinesTemplatesService,
+  ) {}
 
   @Get()
   async findAll() {
@@ -78,7 +80,7 @@ export class AdminTimelineTemplatesController {
       groupLabel: dto.groupLabel,
       orderIndex: dto.orderIndex,
       defaultDurationWeeks: dto.defaultDurationWeeks,
-      completionType: dto.completionType,
+      completionType: dto.completionType as PhaseCompletionType | undefined,
       locksTimelineOnComplete: dto.locksTimelineOnComplete,
     });
   }
@@ -95,7 +97,7 @@ export class AdminTimelineTemplatesController {
       groupLabel: dto.groupLabel,
       orderIndex: dto.orderIndex,
       defaultDurationWeeks: dto.defaultDurationWeeks,
-      completionType: dto.completionType,
+      completionType: dto.completionType as PhaseCompletionType | undefined,
       locksTimelineOnComplete: dto.locksTimelineOnComplete,
     });
   }

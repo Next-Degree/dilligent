@@ -15,16 +15,13 @@ export class ListDiscoveredVendorsQueryDto {
 
 export class ApproveDiscoveredVendorDto extends VendorClassificationFieldsDto {
   @ApiPropertyOptional({
-    description:
-      'Vendor name. Defaults to the resolved or observed application name.',
+    description: 'Vendor name. Defaults to the resolved or observed application name.',
   })
   @IsOptional()
   @IsString()
   name?: string;
 
-  @ApiPropertyOptional({
-    description: 'Vendor website. Defaults to the resolved website.',
-  })
+  @ApiPropertyOptional({ description: "Vendor website. Defaults to the resolved website." })
   @IsOptional()
   @IsString()
   website?: string;

@@ -556,9 +556,7 @@ export class SOAService {
           closure,
           title: question.columnMapping?.title ?? null,
           control_objective: question.columnMapping?.control_objective ?? null,
-          isApplicable: useRemoteDefault
-            ? false
-            : (answer?.isApplicable ?? null),
+          isApplicable: useRemoteDefault ? false : (answer?.isApplicable ?? null),
           justification,
         },
         answer: justification,
@@ -566,7 +564,7 @@ export class SOAService {
     });
 
     const exportMetadata: SOAExportMetadata = {
-      preparedBy: document.preparedBy ?? null,
+      preparedBy: (document.preparedBy as string | null) ?? null,
       answeredQuestions: document.answeredQuestions,
       totalQuestions: document.totalQuestions,
       approvedAt: document.approvedAt ?? null,

@@ -488,7 +488,7 @@ describe('isUserUnsubscribed', () => {
       const db = createMockDb({
         user: {
           emailNotificationsUnsubscribed: false,
-          emailPreferences: 'invalid',
+          emailPreferences: 'invalid' as unknown,
         },
       });
 

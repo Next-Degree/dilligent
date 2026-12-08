@@ -40,12 +40,10 @@ export class ConnectionScopesService {
     const connection = await this.connectionRepository.findById(connectionId);
     // `findById` includes the provider relation but its declared return type does not —
     // same narrowing the teardown service uses.
-    const providerSlug = (connection as { provider?: { slug: string } } | null)
-      ?.provider?.slug;
+    const providerSlug = (connection as { provider?: { slug: string } } | null)?.provider
+      ?.slug;
 
-    const requiredScopes = providerSlug
-      ? this.requiredScopesFor(providerSlug)
-      : [];
+    const requiredScopes = providerSlug ? this.requiredScopesFor(providerSlug) : [];
     const grantedScopes = await this.grantedScopesFor(connectionId);
 
     if (grantedScopes === null) {
@@ -88,9 +86,7 @@ export class ConnectionScopesService {
   }
 
   /** `null` means no scope was ever recorded, which is distinct from an empty grant. */
-  private async grantedScopesFor(
-    connectionId: string,
-  ): Promise<string[] | null> {
+  private async grantedScopesFor(connectionId: string): Promise<string[] | null> {
     try {
       const credentials =
         await this.credentialVaultService.getDecryptedCredentials(connectionId);

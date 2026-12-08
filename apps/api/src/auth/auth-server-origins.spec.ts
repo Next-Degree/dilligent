@@ -26,7 +26,10 @@ beforeEach(() => {
 
 afterAll(() => {
   restoreEnv('AUTH_TRUSTED_ORIGINS', originalAuthTrustedOrigins);
-  restoreEnv('COMP_EXTENSION_TRUSTED_ORIGINS', originalExtensionTrustedOrigins);
+  restoreEnv(
+    'COMP_EXTENSION_TRUSTED_ORIGINS',
+    originalExtensionTrustedOrigins,
+  );
 });
 
 describe('getTrustedOrigins', () => {
@@ -49,14 +52,16 @@ describe('getTrustedOrigins', () => {
   });
 
   it('should trim whitespace from comma-separated origins', () => {
-    process.env.AUTH_TRUSTED_ORIGINS = '  https://a.com  ,  https://b.com  ';
+    process.env.AUTH_TRUSTED_ORIGINS =
+      '  https://a.com  ,  https://b.com  ';
 
     expect(getTrustedOrigins()).toEqual(['https://a.com', 'https://b.com']);
   });
 });
 
 describe('COMP_EXTENSION_TRUSTED_ORIGINS', () => {
-  const extensionOrigin = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
+  const extensionOrigin =
+    'chrome-extension://abcdefghijklmnopabcdefghijklmnop';
 
   beforeEach(() => {
     process.env.COMP_EXTENSION_TRUSTED_ORIGINS = extensionOrigin;

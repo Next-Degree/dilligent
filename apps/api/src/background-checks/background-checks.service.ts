@@ -68,7 +68,9 @@ export class BackgroundChecksService {
 
     // Step 1: Claim the record slot before charging. Catches the TOCTOU race
     // where two concurrent requests both pass the getForMember check.
-    let created: Awaited<ReturnType<typeof db.backgroundCheckRequest.create>>;
+    let created: Awaited<
+      ReturnType<typeof db.backgroundCheckRequest.create>
+    >;
     try {
       created = await db.backgroundCheckRequest.create({
         data: {
@@ -235,7 +237,7 @@ export class BackgroundChecksService {
           eventType,
           backgroundCheckRequestId: record.id,
           identityBackgroundCheckId: payload.data.id,
-          payload: payload,
+          payload: payload as Prisma.InputJsonValue,
         },
       });
     } catch (error) {

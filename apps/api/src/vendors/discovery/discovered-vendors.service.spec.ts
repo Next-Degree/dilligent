@@ -13,15 +13,8 @@ const mockDb = {
 jest.mock('@db', () => ({
   db: mockDb,
   DiscoveredVendorSource: { google_workspace: 'google_workspace' },
-  DiscoveredVendorStatus: {
-    pending: 'pending',
-    approved: 'approved',
-    ignored: 'ignored',
-  },
-  VendorCategory: {
-    other: 'other',
-    cloud_infrastructure: 'cloud_infrastructure',
-  },
+  DiscoveredVendorStatus: { pending: 'pending', approved: 'approved', ignored: 'ignored' },
+  VendorCategory: { other: 'other', cloud_infrastructure: 'cloud_infrastructure' },
   VendorSource: { manual: 'manual', discovered: 'discovered' },
 }));
 
@@ -51,9 +44,7 @@ describe('DiscoveredVendorsService.approve', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDb.discoveredVendorCandidate.findFirst.mockResolvedValue(CANDIDATE);
-    mockDb.$transaction.mockImplementation(async () => [
-      { ...CANDIDATE, status: 'approved' },
-    ]);
+    mockDb.$transaction.mockImplementation(async () => [{ ...CANDIDATE, status: 'approved' }]);
     vendorsService.create.mockResolvedValue({ id: 'vnd_1', name: 'Slack' });
     service = new DiscoveredVendorsService(vendorsService as never);
   });
@@ -94,7 +85,7 @@ describe('DiscoveredVendorsService.approve', () => {
     );
   });
 
-  it("passes the reviewer's classification through to the vendor", async () => {
+  it('passes the reviewer\'s classification through to the vendor', async () => {
     await approve({
       category: 'data_enrichment',
       deliveryModels: ['api_service'],
@@ -142,10 +133,7 @@ describe('DiscoveredVendorsService.approve', () => {
       status: 'approved',
       vendorId: 'vnd_existing',
     });
-    mockDb.vendor.findFirst.mockResolvedValue({
-      id: 'vnd_existing',
-      name: 'Slack',
-    });
+    mockDb.vendor.findFirst.mockResolvedValue({ id: 'vnd_existing', name: 'Slack' });
 
     const result = await approve();
 
@@ -155,9 +143,7 @@ describe('DiscoveredVendorsService.approve', () => {
   });
 
   it('rejects an approval with no attributable user', async () => {
-    await expect(approve({ actingUserId: null })).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
+    await expect(approve({ actingUserId: null })).rejects.toBeInstanceOf(BadRequestException);
     expect(vendorsService.create).not.toHaveBeenCalled();
   });
 
@@ -228,9 +214,7 @@ describe('DiscoveredVendorsService.ignore and reopen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockDb.discoveredVendorCandidate.findFirst.mockResolvedValue({
-      id: 'dvc_1',
-    });
+    mockDb.discoveredVendorCandidate.findFirst.mockResolvedValue({ id: 'dvc_1' });
     mockDb.discoveredVendorCandidate.update.mockResolvedValue({ id: 'dvc_1' });
     service = new DiscoveredVendorsService({ create: jest.fn() } as never);
   });
@@ -263,10 +247,7 @@ describe('DiscoveredVendorsService.ignore and reopen', () => {
 
     expect(mockDb.discoveredVendorCandidate.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({
-          status: 'pending',
-          ignoredReason: null,
-        }),
+        data: expect.objectContaining({ status: 'pending', ignoredReason: null }),
       }),
     );
   });
@@ -275,11 +256,7 @@ describe('DiscoveredVendorsService.ignore and reopen', () => {
     mockDb.discoveredVendorCandidate.findFirst.mockResolvedValue(null);
 
     await expect(
-      service.ignore({
-        organizationId: 'org_1',
-        candidateId: 'dvc_x',
-        actingUserId: 'usr_1',
-      }),
+      service.ignore({ organizationId: 'org_1', candidateId: 'dvc_x', actingUserId: 'usr_1' }),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

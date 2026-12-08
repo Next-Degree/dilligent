@@ -19,15 +19,8 @@ const mockDb = {
 jest.mock('@db', () => ({
   db: mockDb,
   DiscoveredVendorSource: { google_workspace: 'google_workspace' },
-  DiscoveredVendorStatus: {
-    pending: 'pending',
-    approved: 'approved',
-    ignored: 'ignored',
-  },
-  VendorAccessGrantSource: {
-    google_workspace: 'google_workspace',
-    manual: 'manual',
-  },
+  DiscoveredVendorStatus: { pending: 'pending', approved: 'approved', ignored: 'ignored' },
+  VendorAccessGrantSource: { google_workspace: 'google_workspace', manual: 'manual' },
   VendorAccessGrantRevokedReason: {
     not_observed: 'not_observed',
     offboarding: 'offboarding',
@@ -65,17 +58,10 @@ const marker = (evidence: Record<string, unknown> = {}) =>
   baseRow({
     resourceId: 'google-workspace:oauth-inventory',
     resourceType: 'inventory',
-    evidence: {
-      schemaVersion: 1,
-      complete: true,
-      usersInspected: 5,
-      ...evidence,
-    },
+    evidence: { schemaVersion: 1, complete: true, usersInspected: 5, ...evidence },
   });
 
-const appRow = (
-  grantees = [{ email: 'a@example.com', userKey: 'u1', scopeIndices: [0] }],
-) =>
+const appRow = (grantees = [{ email: 'a@example.com', userKey: 'u1', scopeIndices: [0] }]) =>
   baseRow({
     resourceId: 'slack.client',
     evidence: {
@@ -118,9 +104,7 @@ describe('VendorDiscoveryMaterializationService', () => {
     mockDb.vendorAccessGrant.findMany.mockResolvedValue([]);
     mockDb.vendorAccessGrant.updateMany.mockResolvedValue({ count: 0 });
 
-    service = new VendorDiscoveryMaterializationService(
-      resolutionService as never,
-    );
+    service = new VendorDiscoveryMaterializationService(resolutionService as never);
   });
 
   const materialize = (rows: CheckResultRow[]) =>
@@ -172,10 +156,7 @@ describe('VendorDiscoveryMaterializationService', () => {
 
       expect(mockDb.discoveredVendorCandidate.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            status: 'approved',
-            vendorId: 'vnd_1',
-          }),
+          data: expect.objectContaining({ status: 'approved', vendorId: 'vnd_1' }),
         }),
       );
     });
@@ -188,8 +169,7 @@ describe('VendorDiscoveryMaterializationService', () => {
         resolvedWebsite: null,
         resolvedDescription: null,
         confidence: null,
-        autoIgnoreReason:
-          'First-party Google application, not a third-party vendor',
+        autoIgnoreReason: 'First-party Google application, not a third-party vendor',
         eligibleForInference: false,
       });
 
@@ -210,24 +190,14 @@ describe('VendorDiscoveryMaterializationService', () => {
     it('prefers the provider user key over email', async () => {
       // The alias case: same person, different address on the grant.
       mockDb.member.findMany.mockResolvedValue([
-        {
-          id: 'mem_key',
-          externalUserId: 'u1',
-          user: { email: 'other@example.com' },
-        },
-        {
-          id: 'mem_email',
-          externalUserId: 'u9',
-          user: { email: 'a@example.com' },
-        },
+        { id: 'mem_key', externalUserId: 'u1', user: { email: 'other@example.com' } },
+        { id: 'mem_email', externalUserId: 'u9', user: { email: 'a@example.com' } },
       ]);
 
       await materialize([marker(), appRow()]);
 
       expect(mockDb.vendorAccessGrant.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ memberId: 'mem_key' }),
-        }),
+        expect.objectContaining({ data: expect.objectContaining({ memberId: 'mem_key' }) }),
       );
     });
 
@@ -310,10 +280,7 @@ describe('VendorDiscoveryMaterializationService', () => {
 
       expect(mockDb.vendorAccessGrant.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({
-            revokedAt: null,
-            revokedReason: null,
-          }),
+          data: expect.objectContaining({ revokedAt: null, revokedReason: null }),
         }),
       );
     });

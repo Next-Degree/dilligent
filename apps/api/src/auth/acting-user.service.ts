@@ -13,7 +13,10 @@ import type { AuthenticatedRequest } from './types';
  *     without forcing callers to manage user IDs themselves.
  */
 export type ActingUserSource =
-  'session' | 'service-token-acting' | 'api-key-creator' | 'org-owner-fallback';
+  | 'session'
+  | 'service-token-acting'
+  | 'api-key-creator'
+  | 'org-owner-fallback';
 
 export interface ResolvedActingUser {
   /** User ID to attribute the mutation to. Null only when no fallback was
@@ -164,7 +167,9 @@ export class ActingUserResolver {
    */
   private buildCallerLabel(req: AuthenticatedRequest): string {
     if (req.isApiKey) {
-      return req.apiKeyName ? `via API key "${req.apiKeyName}"` : 'via API key';
+      return req.apiKeyName
+        ? `via API key "${req.apiKeyName}"`
+        : 'via API key';
     }
     if (req.isServiceToken) {
       return req.serviceName

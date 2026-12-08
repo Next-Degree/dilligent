@@ -59,9 +59,7 @@ const MULTI_LABEL_SUFFIXES = new Set([
  * no dot, or an unparseable string. Callers must treat null as "no domain evidence" rather
  * than matching nulls against each other.
  */
-export function registrableDomain(
-  input: string | null | undefined,
-): string | null {
+export function registrableDomain(input: string | null | undefined): string | null {
   if (!input) return null;
 
   const trimmed = input.trim();

@@ -179,9 +179,7 @@ export class AutoCheckRunnerService {
         connectionId,
         organizationId,
       });
-      this.logger.log(
-        `Triggered vendor discovery on connect (task: ${handle.id})`,
-      );
+      this.logger.log(`Triggered vendor discovery on connect (task: ${handle.id})`);
     } catch (error) {
       this.logger.warn(
         `Could not trigger vendor discovery for ${connectionId}; the daily schedule will retry: ${String(error)}`,

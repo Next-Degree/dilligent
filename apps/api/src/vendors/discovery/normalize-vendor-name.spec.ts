@@ -10,9 +10,7 @@ describe('normalizeVendorName', () => {
   });
 
   it('strips diacritics so accented and unaccented names converge', () => {
-    expect(normalizeVendorName('Sébastien')).toBe(
-      normalizeVendorName('Sebastien'),
-    );
+    expect(normalizeVendorName('Sébastien')).toBe(normalizeVendorName('Sebastien'));
   });
 
   it('strips legal-entity suffixes, including stacked ones', () => {
@@ -40,12 +38,8 @@ describe('normalizeVendorName', () => {
 
   it('keeps distinct vendors distinct — no fuzzy collapsing', () => {
     // The near-miss case: a wrong link silently attributes one company's access to another.
-    expect(normalizeVendorName('Acme')).not.toBe(
-      normalizeVendorName('Acme Analytics'),
-    );
-    expect(normalizeVendorName('Notion')).not.toBe(
-      normalizeVendorName('Notium'),
-    );
+    expect(normalizeVendorName('Acme')).not.toBe(normalizeVendorName('Acme Analytics'));
+    expect(normalizeVendorName('Notion')).not.toBe(normalizeVendorName('Notium'));
   });
 
   it('returns empty string for names with no comparable content', () => {

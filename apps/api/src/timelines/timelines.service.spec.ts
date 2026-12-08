@@ -754,7 +754,7 @@ describe('TimelinesService', () => {
 
     const findAllSpy = jest
       .spyOn(service, 'findAllForOrganization')
-      .mockResolvedValue([]);
+      .mockResolvedValue([] as any);
     const reconcileSpy = jest
       .spyOn(service, 'reconcileAutoPhasesForOrganization')
       .mockResolvedValue(undefined);

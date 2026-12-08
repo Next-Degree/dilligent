@@ -16,6 +16,7 @@ jest.mock('./auth/auth.server', () => ({
 }));
 
 jest.mock('@thallesp/nestjs-better-auth', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { Module } = require('@nestjs/common');
   @Module({})
   class AuthModuleStub {
@@ -72,6 +73,7 @@ jest.mock('@trycompai/auth', () => {
 });
 
 jest.mock('@db', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const prismaClient = require('@prisma/client');
   return {
     ...prismaClient,

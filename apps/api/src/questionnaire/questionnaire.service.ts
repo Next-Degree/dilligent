@@ -301,7 +301,9 @@ export class QuestionnaireService {
     });
 
     if (!questionnaire) {
-      throw new NotFoundException(`Questionnaire ${questionnaireId} not found`);
+      throw new NotFoundException(
+        `Questionnaire ${questionnaireId} not found`,
+      );
     }
 
     if (questionnaire.totalQuestions === 0) {

@@ -50,9 +50,7 @@ const buildService = () => {
     .spyOn(credentialRepository, 'create')
     .mockResolvedValue(makeCredentialVersion());
   jest.spyOn(credentialRepository, 'deleteOldVersions').mockResolvedValue(0);
-  jest
-    .spyOn(connectionRepository, 'update')
-    .mockResolvedValue(makeConnection());
+  jest.spyOn(connectionRepository, 'update').mockResolvedValue(makeConnection());
   const service = new CredentialVaultService(
     credentialRepository,
     connectionRepository,
@@ -87,15 +85,12 @@ describe('CredentialVaultService account-scoped team_id handling', () => {
     });
 
     const createInput = createSpy.mock.calls[0]?.[0];
-    if (!createInput)
-      throw new Error('Expected credential version to be created');
+    if (!createInput) throw new Error('Expected credential version to be created');
 
     // Plaintext, like api_domain: the check runtime reads it as
     // ctx.credentials.team_id and adds it to every team-scoped request.
     // Without it Vercel answers team reads in the personal scope and 404s.
-    expect(payloadField(createInput.encryptedPayload, 'team_id')).toBe(
-      'team_abc',
-    );
+    expect(payloadField(createInput.encryptedPayload, 'team_id')).toBe('team_abc');
     expect(payloadField(createInput.encryptedPayload, 'access_token')).toEqual(
       encrypted('vercel-access'),
     );
@@ -115,12 +110,9 @@ describe('CredentialVaultService account-scoped team_id handling', () => {
     });
 
     const createInput = createSpy.mock.calls[0]?.[0];
-    if (!createInput)
-      throw new Error('Expected credential version to be created');
+    if (!createInput) throw new Error('Expected credential version to be created');
 
-    expect(
-      payloadField(createInput.encryptedPayload, 'team_id'),
-    ).toBeUndefined();
+    expect(payloadField(createInput.encryptedPayload, 'team_id')).toBeUndefined();
     // team_id is not carried forward, so it must not trigger a decrypt of the
     // prior version on the token writes of every other provider.
     expect(getCredsSpy).not.toHaveBeenCalled();
@@ -136,11 +128,8 @@ describe('CredentialVaultService account-scoped team_id handling', () => {
     });
 
     const createInput = createSpy.mock.calls[0]?.[0];
-    if (!createInput)
-      throw new Error('Expected credential version to be created');
+    if (!createInput) throw new Error('Expected credential version to be created');
 
-    expect(
-      payloadField(createInput.encryptedPayload, 'team_id'),
-    ).toBeUndefined();
+    expect(payloadField(createInput.encryptedPayload, 'team_id')).toBeUndefined();
   });
 });

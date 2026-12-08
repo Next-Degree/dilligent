@@ -58,11 +58,7 @@ interface UserFixture {
   email: string;
 }
 
-function makeUser(
-  id: string,
-  email: string,
-  name: string | null = null,
-): UserFixture {
+function makeUser(id: string, email: string, name: string | null = null): UserFixture {
   return { id, name, email };
 }
 
@@ -83,11 +79,7 @@ describe('TaskNotifierService', () => {
   describe('notifyStatusChange', () => {
     it('sends email only to the task assignee when the task has an assignee', async () => {
       const actor = makeUser('usr_actor', 'actor@acme.com', 'Actor');
-      const assignee = makeUser(
-        'usr_assignee',
-        'assignee@acme.com',
-        'Assignee',
-      );
+      const assignee = makeUser('usr_assignee', 'assignee@acme.com', 'Assignee');
 
       mockDb.organization.findUnique.mockResolvedValue({ name: 'Acme' });
       mockDb.user.findUnique.mockResolvedValue({
@@ -102,8 +94,8 @@ describe('TaskNotifierService', () => {
         organizationId: 'org_1',
         taskId: 'tsk_1',
         taskTitle: '2FA',
-        oldStatus: 'done',
-        newStatus: 'todo',
+        oldStatus: 'done' as never,
+        newStatus: 'todo' as never,
         changedByUserId: actor.id,
       });
 
@@ -128,8 +120,8 @@ describe('TaskNotifierService', () => {
         organizationId: 'org_1',
         taskId: 'tsk_1',
         taskTitle: '2FA',
-        oldStatus: 'done',
-        newStatus: 'todo',
+        oldStatus: 'done' as never,
+        newStatus: 'todo' as never,
         changedByUserId: actor.id,
       });
 
@@ -160,8 +152,8 @@ describe('TaskNotifierService', () => {
         organizationId: 'org_1',
         taskId: 'tsk_1',
         taskTitle: '2FA',
-        oldStatus: 'done',
-        newStatus: 'todo',
+        oldStatus: 'done' as never,
+        newStatus: 'todo' as never,
         changedByUserId: actor.id,
       });
 
@@ -189,8 +181,8 @@ describe('TaskNotifierService', () => {
         organizationId: 'org_1',
         taskId: 'tsk_1',
         taskTitle: '2FA',
-        oldStatus: 'done',
-        newStatus: 'todo',
+        oldStatus: 'done' as never,
+        newStatus: 'todo' as never,
         changedByUserId: actor.id,
       });
 
@@ -199,11 +191,7 @@ describe('TaskNotifierService', () => {
 
     it('honors isUserUnsubscribed for the assignee', async () => {
       const actor = makeUser('usr_actor', 'actor@acme.com', 'Actor');
-      const assignee = makeUser(
-        'usr_assignee',
-        'assignee@acme.com',
-        'Assignee',
-      );
+      const assignee = makeUser('usr_assignee', 'assignee@acme.com', 'Assignee');
 
       mockDb.organization.findUnique.mockResolvedValue({ name: 'Acme' });
       mockDb.user.findUnique.mockResolvedValue({
@@ -219,8 +207,8 @@ describe('TaskNotifierService', () => {
         organizationId: 'org_1',
         taskId: 'tsk_1',
         taskTitle: '2FA',
-        oldStatus: 'done',
-        newStatus: 'todo',
+        oldStatus: 'done' as never,
+        newStatus: 'todo' as never,
         changedByUserId: actor.id,
       });
 
@@ -248,7 +236,7 @@ describe('TaskNotifierService', () => {
       await service.notifyBulkStatusChange({
         organizationId: 'org_1',
         taskIds: ['tsk_1', 'tsk_2', 'tsk_3'],
-        newStatus: 'done',
+        newStatus: 'done' as never,
         changedByUserId: actor.id,
       });
 
@@ -288,7 +276,7 @@ describe('TaskNotifierService', () => {
       await service.notifyBulkStatusChange({
         organizationId: 'org_1',
         taskIds: ['tsk_1', 'tsk_2'],
-        newStatus: 'done',
+        newStatus: 'done' as never,
         changedByUserId: actor.id,
       });
 
@@ -317,7 +305,7 @@ describe('TaskNotifierService', () => {
       await service.notifyBulkStatusChange({
         organizationId: 'org_1',
         taskIds: ['tsk_1', 'tsk_2'],
-        newStatus: 'done',
+        newStatus: 'done' as never,
         changedByUserId: actor.id,
       });
 

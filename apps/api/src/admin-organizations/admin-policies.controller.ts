@@ -85,7 +85,7 @@ export class AdminPoliciesController {
           `Invalid status. Must be one of: ${Object.values(PolicyStatus).join(', ')}`,
         );
       }
-      updateData.status = body.status;
+      updateData.status = body.status as PolicyStatus;
     }
 
     if (body.department !== undefined) {
@@ -113,7 +113,8 @@ export class AdminPoliciesController {
           `Invalid frequency. Must be one of: ${Object.values(Frequency).join(', ')}`,
         );
       }
-      updateData.frequency = body.frequency === null ? null : body.frequency;
+      updateData.frequency =
+        body.frequency === null ? null : (body.frequency as Frequency);
     }
 
     if (Object.keys(updateData).length === 0) {

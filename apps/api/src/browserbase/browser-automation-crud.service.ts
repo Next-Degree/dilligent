@@ -301,7 +301,7 @@ export class BrowserAutomationCrudService {
           )
         : Promise.resolve(run.stepRuns),
     ]);
-    return { ...run, screenshotUrl, focusScreenshotUrl, stepRuns };
+    return { ...run, screenshotUrl, focusScreenshotUrl, stepRuns } as T;
   }
 
   async getRunWithPresignedUrl(runId: string, organizationId?: string) {

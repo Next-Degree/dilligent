@@ -49,12 +49,8 @@ export function matchGranteesToMembers({
   const unmatched: ObservedGrantee[] = [];
 
   for (const grantee of grantees) {
-    const viaUserKey = grantee.userKey
-      ? byExternalId.get(grantee.userKey)
-      : undefined;
-    const viaEmail = grantee.email
-      ? byEmail.get(grantee.email.toLowerCase())
-      : undefined;
+    const viaUserKey = grantee.userKey ? byExternalId.get(grantee.userKey) : undefined;
+    const viaEmail = grantee.email ? byEmail.get(grantee.email.toLowerCase()) : undefined;
     const memberId = viaUserKey ?? viaEmail;
 
     if (!memberId) {

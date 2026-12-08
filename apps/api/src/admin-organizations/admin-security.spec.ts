@@ -54,10 +54,7 @@ jest.mock('@db', () => ({
   Departments: { none: 'none', engineering: 'engineering' },
   CommentEntityType: { task: 'task' },
   AttachmentEntityType: { task: 'task' },
-  VendorCategory: {
-    cloud_infrastructure: 'cloud_infrastructure',
-    other: 'other',
-  },
+  VendorCategory: { cloud_infrastructure: 'cloud_infrastructure', other: 'other' },
   VendorStatus: { active: 'active', inactive: 'inactive' },
   Prisma: {},
 }));

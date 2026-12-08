@@ -4,8 +4,7 @@ import { AttachmentsService } from '../attachments/attachments.service';
 import { getMemberVendorScope } from './member-vendor-scope';
 import { vendorLogoUrl } from './vendor-logo';
 
-export type AccessProvenance =
-  'observed' | 'revoked-previously' | 'full-register';
+export type AccessProvenance = 'observed' | 'revoked-previously' | 'full-register';
 
 export interface AccessRevocationVendor {
   vendorId: string;
@@ -47,17 +46,13 @@ export class AccessRevocationReadService {
       getMemberVendorScope({ organizationId, memberId }),
       db.offboardingAccessRevocation.findMany({
         where: { organizationId, memberId },
-        include: {
-          revokedBy: { select: { id: true, name: true, email: true } },
-        },
+        include: { revokedBy: { select: { id: true, name: true, email: true } } },
       }),
     ]);
 
     const { observedVendorIds, hasObservation } = scope;
     // Already-revoked vendors stay on the list regardless, so completed history stays visible.
-    const revokedVendorIds = new Set(
-      revocations.map((revocation) => revocation.vendorId),
-    );
+    const revokedVendorIds = new Set(revocations.map((revocation) => revocation.vendorId));
     const scopedIds = new Set([...observedVendorIds, ...revokedVendorIds]);
 
     const vendors = await db.vendor.findMany({
@@ -85,9 +80,7 @@ export class AccessRevocationReadService {
         revokedAt: revocation?.revokedAt ?? null,
         revokedBy: revocation?.revokedBy ?? null,
         notes: revocation?.notes ?? null,
-        evidence: revocation
-          ? (evidenceByRevocation.get(revocation.id) ?? [])
-          : [],
+        evidence: revocation ? (evidenceByRevocation.get(revocation.id) ?? []) : [],
         provenance: !hasObservation
           ? 'full-register'
           : observedVendorIds.has(vendor.id)
@@ -133,9 +126,7 @@ export class AccessRevocationReadService {
         id: attachment.id,
         name: attachment.name,
         type: attachment.type,
-        downloadUrl: await this.attachmentsService.getPresignedDownloadUrl(
-          attachment.url,
-        ),
+        downloadUrl: await this.attachmentsService.getPresignedDownloadUrl(attachment.url),
         createdAt: attachment.createdAt,
       });
       byRevocation.set(attachment.entityId, existing);

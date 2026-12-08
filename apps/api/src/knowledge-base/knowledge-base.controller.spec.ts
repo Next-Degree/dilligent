@@ -90,7 +90,7 @@ describe('KnowledgeBaseController', () => {
         manualAnswerId: 'ma1',
       });
 
-      const result = await controller.saveManualAnswer('org_1', dto);
+      const result = await controller.saveManualAnswer('org_1', dto as any);
 
       expect(result).toEqual({ success: true, manualAnswerId: 'ma1' });
       expect(service.saveManualAnswer).toHaveBeenCalledWith({
@@ -120,7 +120,7 @@ describe('KnowledgeBaseController', () => {
         s3Key: 'key',
       });
 
-      const result = await controller.uploadDocument(AUTH_ORG, dto);
+      const result = await controller.uploadDocument(AUTH_ORG, dto as any);
 
       expect(result.id).toBe('d1');
       expect(service.uploadDocument).toHaveBeenCalledWith({
@@ -138,7 +138,7 @@ describe('KnowledgeBaseController', () => {
         fileName: 'doc.pdf',
       });
 
-      const result = await controller.getDownloadUrl('d1', AUTH_ORG, dto);
+      const result = await controller.getDownloadUrl('d1', AUTH_ORG, dto as any);
 
       expect(result.signedUrl).toBe('https://example.com/signed');
       expect(service.getDownloadUrl).toHaveBeenCalledWith({
@@ -158,7 +158,7 @@ describe('KnowledgeBaseController', () => {
         viewableInBrowser: true,
       });
 
-      const result = await controller.getViewUrl('d1', AUTH_ORG, dto);
+      const result = await controller.getViewUrl('d1', AUTH_ORG, dto as any);
 
       expect(result.signedUrl).toBe('https://example.com/view');
       expect(service.getViewUrl).toHaveBeenCalledWith({
@@ -173,7 +173,7 @@ describe('KnowledgeBaseController', () => {
       const dto = { organizationId: OTHER_ORG };
       mockService.deleteDocument.mockResolvedValue({ success: true });
 
-      const result = await controller.deleteDocument('d1', AUTH_ORG, dto);
+      const result = await controller.deleteDocument('d1', AUTH_ORG, dto as any);
 
       expect(result).toEqual({ success: true });
       expect(service.deleteDocument).toHaveBeenCalledWith({
@@ -195,7 +195,7 @@ describe('KnowledgeBaseController', () => {
         message: 'Processing 2 documents in parallel...',
       });
 
-      const result = await controller.processDocuments(AUTH_ORG, dto);
+      const result = await controller.processDocuments(AUTH_ORG, dto as any);
 
       expect(result.success).toBe(true);
       expect(service.processDocuments).toHaveBeenCalledWith({
@@ -210,7 +210,11 @@ describe('KnowledgeBaseController', () => {
       const dto = { organizationId: OTHER_ORG };
       mockService.deleteManualAnswer.mockResolvedValue({ success: true });
 
-      const result = await controller.deleteManualAnswer('ma1', AUTH_ORG, dto);
+      const result = await controller.deleteManualAnswer(
+        'ma1',
+        AUTH_ORG,
+        dto as any,
+      );
 
       expect(result).toEqual({ success: true });
       expect(service.deleteManualAnswer).toHaveBeenCalledWith({
@@ -225,7 +229,10 @@ describe('KnowledgeBaseController', () => {
       const dto = { organizationId: OTHER_ORG };
       mockService.deleteAllManualAnswers.mockResolvedValue({ success: true });
 
-      const result = await controller.deleteAllManualAnswers(AUTH_ORG, dto);
+      const result = await controller.deleteAllManualAnswers(
+        AUTH_ORG,
+        dto as any,
+      );
 
       expect(result).toEqual({ success: true });
       expect(service.deleteAllManualAnswers).toHaveBeenCalledWith({

@@ -6,22 +6,25 @@ import { SecurityPenetrationTestsService } from './security-penetration-tests.se
 
 const mockMacedPentestsCreate = jest.fn();
 
-jest.mock('@maced/api-client', () => ({
-  createMacedClient: () => ({
-    pentests: {
-      create: mockMacedPentestsCreate,
+jest.mock(
+  '@maced/api-client',
+  () => ({
+    createMacedClient: () => ({
+      pentests: {
+        create: mockMacedPentestsCreate,
+      },
+    }),
+    MacedApiError: class MacedApiError extends Error {},
+    MacedWebhookSignatureError: class MacedWebhookSignatureError extends Error {
+      code = 'invalid_signature';
+    },
+    MacedClient: {
+      webhooks: {
+        constructEvent: jest.fn(),
+      },
     },
   }),
-  MacedApiError: class MacedApiError extends Error {},
-  MacedWebhookSignatureError: class MacedWebhookSignatureError extends Error {
-    code = 'invalid_signature';
-  },
-  MacedClient: {
-    webhooks: {
-      constructEvent: jest.fn(),
-    },
-  },
-}));
+);
 
 jest.mock('@db', () => ({
   db: {

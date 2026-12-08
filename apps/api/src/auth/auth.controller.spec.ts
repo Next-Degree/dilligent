@@ -126,18 +126,12 @@ describe('AuthController.deleteInvitation', () => {
 
   it('is gated behind the member:delete permission', () => {
     expect(
-      Reflect.getMetadata(
-        PERMISSIONS_KEY,
-        AuthController.prototype.deleteInvitation,
-      ),
+      Reflect.getMetadata(PERMISSIONS_KEY, AuthController.prototype.deleteInvitation),
     ).toEqual([{ resource: 'member', actions: ['delete'] }]);
   });
 
   it('scopes the lookup to the caller organization and to pending invitations', async () => {
-    mockInvitationFindFirst.mockResolvedValue({
-      id: 'inv_1',
-      status: 'pending',
-    });
+    mockInvitationFindFirst.mockResolvedValue({ id: 'inv_1', status: 'pending' });
     mockInvitationDelete.mockResolvedValue({});
 
     await controller.deleteInvitation('inv_1', 'org_1');
@@ -148,37 +142,30 @@ describe('AuthController.deleteInvitation', () => {
   });
 
   it('deletes the invitation and reports success', async () => {
-    mockInvitationFindFirst.mockResolvedValue({
-      id: 'inv_1',
-      status: 'pending',
-    });
+    mockInvitationFindFirst.mockResolvedValue({ id: 'inv_1', status: 'pending' });
     mockInvitationDelete.mockResolvedValue({});
 
-    await expect(
-      controller.deleteInvitation('inv_1', 'org_1'),
-    ).resolves.toEqual({
+    await expect(controller.deleteInvitation('inv_1', 'org_1')).resolves.toEqual({
       success: true,
     });
-    expect(mockInvitationDelete).toHaveBeenCalledWith({
-      where: { id: 'inv_1' },
-    });
+    expect(mockInvitationDelete).toHaveBeenCalledWith({ where: { id: 'inv_1' } });
   });
 
   it('rejects an invitation from another organization without deleting it', async () => {
     mockInvitationFindFirst.mockResolvedValue(null);
 
-    await expect(
-      controller.deleteInvitation('inv_other_org', 'org_1'),
-    ).rejects.toThrow(NotFoundException);
+    await expect(controller.deleteInvitation('inv_other_org', 'org_1')).rejects.toThrow(
+      NotFoundException,
+    );
     expect(mockInvitationDelete).not.toHaveBeenCalled();
   });
 
   it('rejects an invitation that was already accepted', async () => {
     mockInvitationFindFirst.mockResolvedValue(null);
 
-    await expect(
-      controller.deleteInvitation('inv_accepted', 'org_1'),
-    ).rejects.toThrow('Invitation not found or already accepted.');
+    await expect(controller.deleteInvitation('inv_accepted', 'org_1')).rejects.toThrow(
+      'Invitation not found or already accepted.',
+    );
     expect(mockInvitationDelete).not.toHaveBeenCalled();
   });
 });

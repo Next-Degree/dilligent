@@ -76,7 +76,9 @@ export class PurgeOrganizationExternalService {
         result.customerDeleted = true;
       } catch (err) {
         if (this.isStripeMissingResource(err)) {
-          this.logger.log(`Stripe customer ${stripe.customerId} already gone`);
+          this.logger.log(
+            `Stripe customer ${stripe.customerId} already gone`,
+          );
         } else {
           throw err;
         }
@@ -238,7 +240,8 @@ export class PurgeOrganizationExternalService {
 
   private isS3NotFound(err: unknown): boolean {
     const e = err as
-      { name?: string; $metadata?: { httpStatusCode?: number } } | undefined;
+      | { name?: string; $metadata?: { httpStatusCode?: number } }
+      | undefined;
     return (
       !!e &&
       (e.name === 'NotFound' ||
