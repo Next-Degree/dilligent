@@ -28,7 +28,7 @@
     "better-auth": "~1.7.30",
     "class-variance-authority": "^0.7.1",
     "dotenv": "^18.0.10",
-    "framer-motion": "^14.14.0",
+    "framer-motion": "^15.0.1",
     "geist": "^1.9.2",
     "jspdf": "^4.2.1",
     "jszip": "^3.10.2",
