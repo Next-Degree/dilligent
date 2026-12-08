@@ -80,7 +80,8 @@ export class VendorInferenceService {
     attempted: number;
     recognized: number;
   }> {
-    const candidates = await this.loadCandidatesNeedingInference(organizationId);
+    const candidates =
+      await this.loadCandidatesNeedingInference(organizationId);
     if (candidates.length === 0) {
       return { attempted: 0, recognized: 0 };
     }
@@ -138,7 +139,10 @@ export class VendorInferenceService {
     }
 
     const byName = new Map(
-      object.suggestions.map((suggestion) => [suggestion.displayName, suggestion]),
+      object.suggestions.map((suggestion) => [
+        suggestion.displayName,
+        suggestion,
+      ]),
     );
 
     let recognized = 0;
@@ -175,7 +179,10 @@ export class VendorInferenceService {
             : null,
           // Capped so an inferred result can never read as more certain than a
           // deterministic one, and never as certain enough to act on unattended.
-          confidence: Math.min(suggestion.confidence, INFERENCE_CONFIDENCE_CEILING),
+          confidence: Math.min(
+            suggestion.confidence,
+            INFERENCE_CONFIDENCE_CEILING,
+          ),
           inferenceAttemptedAt: new Date(),
           inferenceDisplayName: candidate.displayName,
           // Raw output retained as evidence for anyone auditing why this was suggested,

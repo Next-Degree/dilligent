@@ -86,7 +86,9 @@ export class DiscoveredVendorsController {
 
   @Get(':id')
   @RequirePermission('vendor', 'read')
-  @ApiOperation({ summary: 'Get a discovered application and who holds access to it' })
+  @ApiOperation({
+    summary: 'Get a discovered application and who holds access to it',
+  })
   async findOne(
     @Param('id') candidateId: string,
     @OrganizationId() organizationId: string,
@@ -131,7 +133,9 @@ export class DiscoveredVendorsController {
 
   @Post(':id/ignore')
   @RequirePermission('vendor', 'update')
-  @ApiOperation({ summary: 'Remove a discovered application from the review queue' })
+  @ApiOperation({
+    summary: 'Remove a discovered application from the review queue',
+  })
   async ignore(
     @Param('id') candidateId: string,
     @OrganizationId() organizationId: string,
@@ -152,7 +156,9 @@ export class DiscoveredVendorsController {
 
   @Post(':id/reopen')
   @RequirePermission('vendor', 'update')
-  @ApiOperation({ summary: 'Return an ignored application to the review queue' })
+  @ApiOperation({
+    summary: 'Return an ignored application to the review queue',
+  })
   async reopen(
     @Param('id') candidateId: string,
     @OrganizationId() organizationId: string,
@@ -171,7 +177,9 @@ export class DiscoveredVendorsController {
 
   @Post('rescan')
   @RequirePermission('vendor', 'update')
-  @ApiOperation({ summary: 'Run discovery now rather than waiting for the daily schedule' })
+  @ApiOperation({
+    summary: 'Run discovery now rather than waiting for the daily schedule',
+  })
   async rescan(
     @OrganizationId() organizationId: string,
     @AuthContext() authContext: AuthContextType,

@@ -127,10 +127,15 @@ describe('training certificates', () => {
       rowsFor({ videoIds: ['ccpa-1', 'ccpa-2'], days: 400 }),
     );
 
-    await expect(email()).resolves.toEqual({ sent: false, reason: 'training_expired' });
+    await expect(email()).resolves.toEqual({
+      sent: false,
+      reason: 'training_expired',
+    });
     expect(emailService.sendCcpaTrainingCompletedEmail).not.toHaveBeenCalled();
     // The certificate itself still records the completion.
-    await expect(certificate('ccpa')).resolves.toMatchObject({ pdf: expect.any(Buffer) });
+    await expect(certificate('ccpa')).resolves.toMatchObject({
+      pdf: expect.any(Buffer),
+    });
   });
 
   it('still emails a member who is only due for renewal', async () => {
@@ -139,19 +144,29 @@ describe('training certificates', () => {
     );
 
     await expect(email()).resolves.toEqual({ sent: true });
-    expect(emailService.sendCcpaTrainingCompletedEmail).toHaveBeenCalledTimes(1);
+    expect(emailService.sendCcpaTrainingCompletedEmail).toHaveBeenCalledTimes(
+      1,
+    );
   });
 
   it.each([
     ['李小龙', 'ccpa-training-certificate-member.pdf'],
-    ['Ada "The Countess" Lovelace', 'ccpa-training-certificate-ada-the-countess-lovelace.pdf'],
+    [
+      'Ada "The Countess" Lovelace',
+      'ccpa-training-certificate-ada-the-countess-lovelace.pdf',
+    ],
     ['  José  Núñez ', 'ccpa-training-certificate-jos-n-ez.pdf'],
-  ])('names the certificate for %j with header-safe characters only', async (name, fileName) => {
-    db.member.findUnique.mockResolvedValue(member({ user: { email: 'x@acme.com', name } }));
-    db.employeeTrainingVideoCompletion.findMany.mockResolvedValue(
-      rowsFor({ videoIds: ['ccpa-1', 'ccpa-2'], days: 5 }),
-    );
+  ])(
+    'names the certificate for %j with header-safe characters only',
+    async (name, fileName) => {
+      db.member.findUnique.mockResolvedValue(
+        member({ user: { email: 'x@acme.com', name } }),
+      );
+      db.employeeTrainingVideoCompletion.findMany.mockResolvedValue(
+        rowsFor({ videoIds: ['ccpa-1', 'ccpa-2'], days: 5 }),
+      );
 
-    await expect(certificate('ccpa')).resolves.toMatchObject({ fileName });
-  });
+      await expect(certificate('ccpa')).resolves.toMatchObject({ fileName });
+    },
+  );
 });

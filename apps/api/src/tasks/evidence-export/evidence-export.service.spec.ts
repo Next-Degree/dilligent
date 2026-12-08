@@ -213,9 +213,7 @@ describe('EvidenceExportService — streaming ZIPs', () => {
       );
 
       // S3 hit with attachment's S3 key
-      expect(s3Client!.send).toHaveBeenCalledWith(
-        expect.any(GetObjectCommand),
-      );
+      expect(s3Client!.send).toHaveBeenCalledWith(expect.any(GetObjectCommand));
 
       // Summary PDF rendered with attachment count
       expect(generateTaskSummaryPDF).toHaveBeenCalledWith(

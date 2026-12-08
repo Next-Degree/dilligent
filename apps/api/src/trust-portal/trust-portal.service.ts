@@ -1259,7 +1259,7 @@ export class TrustPortalService {
       );
     }
     return hasNative
-      ? { kind: 'native', framework: framework as TrustFramework }
+      ? { kind: 'native', framework: framework }
       : { kind: 'custom', customFrameworkId: customFrameworkId as string };
   }
 
@@ -1895,8 +1895,7 @@ export class TrustPortalService {
                 [...extractedTypes].some((t) => !currentTypes.has(t));
 
               if (isDifferent) {
-                updates.complianceBadges =
-                  extractedBadges as unknown as Prisma.InputJsonValue;
+                updates.complianceBadges = extractedBadges;
                 hasUpdates = true;
               }
             }

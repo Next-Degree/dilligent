@@ -112,7 +112,9 @@ describe('MemberQueries.updateMember — reactivation', () => {
   });
 
   it('does not touch deactivated when the patch omits isActive', async () => {
-    await MemberQueries.updateMember('mem_1', 'org_1', { jobTitle: 'Engineer' });
+    await MemberQueries.updateMember('mem_1', 'org_1', {
+      jobTitle: 'Engineer',
+    });
 
     const call = (mockedDb.member.update as jest.Mock).mock.calls[0][0];
     expect(call.data).not.toHaveProperty('deactivated');
@@ -176,13 +178,17 @@ describe('MemberQueries.updateMember — employment type', () => {
       MemberQueries.updateMember('mem_1', 'org_1', {
         employmentType: 'contract',
       }),
-    ).rejects.toThrow('Contract expiry date is required for contract employment');
+    ).rejects.toThrow(
+      'Contract expiry date is required for contract employment',
+    );
 
     expect(mockedDb.member.update).not.toHaveBeenCalled();
   });
 
   it('skips the employment read when the patch omits both fields', async () => {
-    await MemberQueries.updateMember('mem_1', 'org_1', { jobTitle: 'Engineer' });
+    await MemberQueries.updateMember('mem_1', 'org_1', {
+      jobTitle: 'Engineer',
+    });
 
     expect(mockedDb.member.findFirstOrThrow).not.toHaveBeenCalled();
     const call = (mockedDb.member.update as jest.Mock).mock.calls[0][0];
@@ -198,21 +204,27 @@ describe('MemberQueries.updateMember — primary location', () => {
   });
 
   it('writes the country code straight through', async () => {
-    await MemberQueries.updateMember('mem_1', 'org_1', { primaryLocation: 'BR' });
+    await MemberQueries.updateMember('mem_1', 'org_1', {
+      primaryLocation: 'BR',
+    });
 
     const call = (mockedDb.member.update as jest.Mock).mock.calls[0][0];
     expect(call.data).toMatchObject({ primaryLocation: 'BR' });
   });
 
   it('writes null when the location is cleared', async () => {
-    await MemberQueries.updateMember('mem_1', 'org_1', { primaryLocation: null });
+    await MemberQueries.updateMember('mem_1', 'org_1', {
+      primaryLocation: null,
+    });
 
     const call = (mockedDb.member.update as jest.Mock).mock.calls[0][0];
     expect(call.data).toMatchObject({ primaryLocation: null });
   });
 
   it('leaves the stored location alone when the patch omits it', async () => {
-    await MemberQueries.updateMember('mem_1', 'org_1', { jobTitle: 'Engineer' });
+    await MemberQueries.updateMember('mem_1', 'org_1', {
+      jobTitle: 'Engineer',
+    });
 
     const call = (mockedDb.member.update as jest.Mock).mock.calls[0][0];
     expect(call.data).not.toHaveProperty('primaryLocation');

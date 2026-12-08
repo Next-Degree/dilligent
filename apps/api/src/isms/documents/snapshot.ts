@@ -226,7 +226,10 @@ export function diffPlatformSnapshots({
  * than as none. Only the diff path sees this type — everything that consumes
  * collected data gets the required field.
  */
-export type StoredPlatformSnapshot = Omit<IsmsPlatformData, 'infraVendorNames'> & {
+export type StoredPlatformSnapshot = Omit<
+  IsmsPlatformData,
+  'infraVendorNames'
+> & {
   infraVendorNames?: string[];
 };
 

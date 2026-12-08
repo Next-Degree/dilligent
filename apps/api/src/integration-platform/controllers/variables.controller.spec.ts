@@ -121,7 +121,7 @@ describe('VariablesController', () => {
     });
 
     it('should throw NOT_FOUND when provider does not exist', async () => {
-      mockedGetManifest.mockReturnValue(undefined as never);
+      mockedGetManifest.mockReturnValue(undefined);
 
       await expect(
         controller.getProviderVariables('nonexistent'),
@@ -250,7 +250,7 @@ describe('VariablesController', () => {
         id: 'prov_1',
         slug: 'missing',
       });
-      mockedGetManifest.mockReturnValue(undefined as never);
+      mockedGetManifest.mockReturnValue(undefined);
 
       await expect(
         controller.getConnectionVariables('conn_1', 'org_1'),

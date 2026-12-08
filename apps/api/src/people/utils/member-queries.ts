@@ -75,15 +75,21 @@ export class MemberQueries {
           ? {
               onboardDate: {
                 ...(filters.onboardAfter ? { gte: filters.onboardAfter } : {}),
-                ...(filters.onboardBefore ? { lte: filters.onboardBefore } : {}),
+                ...(filters.onboardBefore
+                  ? { lte: filters.onboardBefore }
+                  : {}),
               },
             }
           : {}),
         ...(filters?.offboardAfter || filters?.offboardBefore
           ? {
               offboardDate: {
-                ...(filters.offboardAfter ? { gte: filters.offboardAfter } : {}),
-                ...(filters.offboardBefore ? { lte: filters.offboardBefore } : {}),
+                ...(filters.offboardAfter
+                  ? { gte: filters.offboardAfter }
+                  : {}),
+                ...(filters.offboardBefore
+                  ? { lte: filters.offboardBefore }
+                  : {}),
               },
             }
           : {}),

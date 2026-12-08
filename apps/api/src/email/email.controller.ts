@@ -52,7 +52,8 @@ export class EmailController {
   @RequirePermission('email', 'send')
   @SkipAuditLog()
   @ApiOperation({
-    summary: 'Send a batch of emails via the centralized Trigger task (internal)',
+    summary:
+      'Send a batch of emails via the centralized Trigger task (internal)',
   })
   @ApiResponse({ status: 200, description: 'Batch email task triggered' })
   async sendBatchEmail(@Body() dto: SendBatchEmailDto) {

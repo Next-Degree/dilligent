@@ -683,11 +683,7 @@ export class CredentialVaultService {
       }
 
       if (isTerminalOAuthRefreshFailure(first)) {
-        await this.markTerminalTokenRefreshFailure(
-          connectionId,
-          config,
-          first,
-        );
+        await this.markTerminalTokenRefreshFailure(connectionId, config, first);
         return null;
       }
 

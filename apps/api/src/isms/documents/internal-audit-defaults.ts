@@ -65,7 +65,8 @@ export const SEED_AUDIT_CONTROL_DEFINITIONS: SeedAuditControlDefinition[] = [
     controlRef: 'Clause 5.2 Policy',
     whatWasTested:
       'Whether the information security policy is documented, approved, and communicated.',
-    whereToFind: 'Dilligent > Policies > Information Security & Privacy Governance',
+    whereToFind:
+      'Dilligent > Policies > Information Security & Privacy Governance',
   },
   {
     controlKey: 'clause_6_1_risk',

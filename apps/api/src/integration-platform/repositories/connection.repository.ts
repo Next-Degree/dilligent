@@ -70,7 +70,10 @@ export class ConnectionRepository {
     providerSlugs: string[],
     organizationId: string,
   ): Promise<
-    Map<string, { id: string; lastSyncAt: Date | null; nextSyncAt: Date | null }>
+    Map<
+      string,
+      { id: string; lastSyncAt: Date | null; nextSyncAt: Date | null }
+    >
   > {
     if (providerSlugs.length === 0) return new Map();
 

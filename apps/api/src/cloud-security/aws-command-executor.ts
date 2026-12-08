@@ -165,7 +165,11 @@ export const REQUIRED_PARAMS: Record<string, readonly string[]> = {
   StartConfigurationRecorderCommand: ['ConfigurationRecorderName'],
   PutBucketPolicyCommand: ['Bucket', 'Policy'],
   CreateTrailCommand: ['Name', 'S3BucketName'],
-  PutMetricFilterCommand: ['logGroupName', 'filterName', 'metricTransformations'],
+  PutMetricFilterCommand: [
+    'logGroupName',
+    'filterName',
+    'metricTransformations',
+  ],
   // A CreateLogGroup with no name is rejected by AWS with an opaque "Member must
   // not be null" error, silently failing the whole remediation (CS-787). Fail
   // fast with a clear message here. This covers CloudTrail AND every sibling
@@ -353,8 +357,7 @@ export function normalizeConfigRecordingGroup(
 
   const groupObj = group as Record<string, unknown>;
   const strategy = groupObj.recordingStrategy as
-    | { useOnly?: string }
-    | undefined;
+    { useOnly?: string } | undefined;
   const wantsAllSupported =
     groupObj.allSupported === true ||
     strategy?.useOnly === 'ALL_SUPPORTED_RESOURCE_TYPES' ||

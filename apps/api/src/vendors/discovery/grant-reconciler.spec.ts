@@ -42,7 +42,11 @@ const appRow = (
   overrides: {
     clientId?: string;
     resourceId?: string;
-    grantees?: Array<{ email: string; userKey: string; scopeIndices: number[] }>;
+    grantees?: Array<{
+      email: string;
+      userKey: string;
+      scopeIndices: number[];
+    }>;
     scopeCatalog?: string[];
     displayName?: string | null;
   } = {},
@@ -54,7 +58,8 @@ const appRow = (
     evidence: {
       schemaVersion: 1,
       clientId,
-      displayName: overrides.displayName === undefined ? 'Slack' : overrides.displayName,
+      displayName:
+        overrides.displayName === undefined ? 'Slack' : overrides.displayName,
       nativeApp: false,
       anonymous: false,
       scopeCatalog: overrides.scopeCatalog ?? ['scope.read'],
@@ -123,7 +128,11 @@ describe('planReconciliation — the trust predicate', () => {
       name: 'a consent failure is present alongside a complete marker',
       rows: [
         markerRow(),
-        row({ resourceId: 'google-workspace:scope-consent', resourceType: 'connection', passed: false }),
+        row({
+          resourceId: 'google-workspace:scope-consent',
+          resourceType: 'connection',
+          passed: false,
+        }),
       ],
       trustworthy: false,
       reason: 'consent-failure',
@@ -139,11 +148,14 @@ describe('planReconciliation — the trust predicate', () => {
 
   it('permits withdrawal in exactly one of the cases above', () => {
     const trusted = cases.filter(
-      (testCase) => planReconciliation({ rows: testCase.rows, now: NOW }).trustworthy,
+      (testCase) =>
+        planReconciliation({ rows: testCase.rows, now: NOW }).trustworthy,
     );
 
     expect(trusted).toHaveLength(1);
-    expect(trusted[0].name).toBe('complete, fresh, users inspected, no consent failure');
+    expect(trusted[0].name).toBe(
+      'complete, fresh, users inspected, no consent failure',
+    );
   });
 
   it('trusts a genuinely empty inventory, because nobody has authorized anything', () => {
@@ -187,12 +199,16 @@ describe('planReconciliation — regrouping', () => {
         appRow({
           resourceId: 'big.app',
           clientId: 'big.app',
-          grantees: [{ email: 'a@example.com', userKey: 'u1', scopeIndices: [0] }],
+          grantees: [
+            { email: 'a@example.com', userKey: 'u1', scopeIndices: [0] },
+          ],
         }),
         appRow({
           resourceId: 'big.app#2',
           clientId: 'big.app',
-          grantees: [{ email: 'b@example.com', userKey: 'u2', scopeIndices: [0] }],
+          grantees: [
+            { email: 'b@example.com', userKey: 'u2', scopeIndices: [0] },
+          ],
         }),
       ],
       now: NOW,
@@ -200,7 +216,10 @@ describe('planReconciliation — regrouping', () => {
 
     expect(plan.apps).toHaveLength(1);
     expect(plan.apps[0].externalAppId).toBe('big.app');
-    expect(plan.apps[0].grantees.map((g) => g.userKey).sort()).toEqual(['u1', 'u2']);
+    expect(plan.apps[0].grantees.map((g) => g.userKey).sort()).toEqual([
+      'u1',
+      'u2',
+    ]);
   });
 
   it('expands scope indices back into scope strings', () => {
@@ -223,13 +242,19 @@ describe('planReconciliation — regrouping', () => {
       'scope.read',
       'scope.write',
     ]);
-    expect(app.grantees.find((g) => g.userKey === 'u2')?.scopes).toEqual(['scope.read']);
+    expect(app.grantees.find((g) => g.userKey === 'u2')?.scopes).toEqual([
+      'scope.read',
+    ]);
     // App-level scopes are the union across grantees.
     expect(app.scopes.sort()).toEqual(['scope.read', 'scope.write']);
   });
 
   it('does not duplicate a grantee that appears in more than one row', () => {
-    const grantee = { email: 'a@example.com', userKey: 'u1', scopeIndices: [0] };
+    const grantee = {
+      email: 'a@example.com',
+      userKey: 'u1',
+      scopeIndices: [0],
+    };
     const plan = planReconciliation({
       rows: [
         markerRow(),
@@ -248,7 +273,9 @@ describe('planReconciliation — regrouping', () => {
         markerRow(),
         appRow({
           scopeCatalog: ['scope.read'],
-          grantees: [{ email: 'a@example.com', userKey: 'u1', scopeIndices: [0, 7] }],
+          grantees: [
+            { email: 'a@example.com', userKey: 'u1', scopeIndices: [0, 7] },
+          ],
         }),
       ],
       now: NOW,
@@ -259,7 +286,10 @@ describe('planReconciliation — regrouping', () => {
 
   it('skips rows whose evidence carries no client id', () => {
     const plan = planReconciliation({
-      rows: [markerRow(), row({ resourceType: 'oauth_app', evidence: { displayName: 'Orphan' } })],
+      rows: [
+        markerRow(),
+        row({ resourceType: 'oauth_app', evidence: { displayName: 'Orphan' } }),
+      ],
       now: NOW,
     });
 

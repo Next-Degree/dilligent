@@ -59,7 +59,9 @@ export class AccessRevocationService {
       );
     }
 
-    let revocation: Awaited<ReturnType<typeof db.offboardingAccessRevocation.create>>;
+    let revocation: Awaited<
+      ReturnType<typeof db.offboardingAccessRevocation.create>
+    >;
     try {
       // The attested action and its effect on observed state are written together, but to
       // separate tables. An auditor needs to tell "a named person confirmed they removed
@@ -87,8 +89,13 @@ export class AccessRevocationService {
       ]);
       revocation = created;
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-        throw new BadRequestException('Vendor access has already been revoked for this member');
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new BadRequestException(
+          'Vendor access has already been revoked for this member',
+        );
       }
       throw err;
     }
@@ -103,7 +110,9 @@ export class AccessRevocationService {
           revokedById,
         );
       } catch (err) {
-        await db.offboardingAccessRevocation.delete({ where: { id: revocation.id } });
+        await db.offboardingAccessRevocation.delete({
+          where: { id: revocation.id },
+        });
         throw err;
       }
     }
@@ -115,7 +124,10 @@ export class AccessRevocationService {
         revokedById,
       );
     } catch (err) {
-      this.logger.warn(`Failed to sync access revocation completion for member ${memberId}`, err);
+      this.logger.warn(
+        `Failed to sync access revocation completion for member ${memberId}`,
+        err,
+      );
     }
 
     return revocation;
@@ -145,7 +157,10 @@ export class AccessRevocationService {
     );
 
     for (const attachment of attachments) {
-      await this.attachmentsService.deleteAttachment(organizationId, attachment.id);
+      await this.attachmentsService.deleteAttachment(
+        organizationId,
+        attachment.id,
+      );
     }
 
     await db.$transaction([
@@ -166,7 +181,10 @@ export class AccessRevocationService {
     try {
       await this.syncAccessRevocationCompletion(organizationId, memberId);
     } catch (err) {
-      this.logger.warn(`Failed to sync access revocation completion for member ${memberId}`, err);
+      this.logger.warn(
+        `Failed to sync access revocation completion for member ${memberId}`,
+        err,
+      );
     }
 
     return { success: true };
@@ -198,7 +216,9 @@ export class AccessRevocationService {
     const vendors = await db.vendor.findMany({
       where: {
         organizationId,
-        ...(scope.hasObservation ? { id: { in: [...scope.observedVendorIds] } } : {}),
+        ...(scope.hasObservation
+          ? { id: { in: [...scope.observedVendorIds] } }
+          : {}),
       },
       select: { id: true },
     });
@@ -238,9 +258,16 @@ export class AccessRevocationService {
     }
 
     try {
-      await this.syncAccessRevocationCompletion(organizationId, memberId, revokedById);
+      await this.syncAccessRevocationCompletion(
+        organizationId,
+        memberId,
+        revokedById,
+      );
     } catch (err) {
-      this.logger.warn(`Failed to sync access revocation completion for member ${memberId}`, err);
+      this.logger.warn(
+        `Failed to sync access revocation completion for member ${memberId}`,
+        err,
+      );
     }
 
     return { confirmed: toCreate.length };
@@ -261,7 +288,9 @@ export class AccessRevocationService {
 
     const [totalVendors, revokedCount] = await Promise.all([
       db.vendor.count({ where: { organizationId } }),
-      db.offboardingAccessRevocation.count({ where: { organizationId, memberId } }),
+      db.offboardingAccessRevocation.count({
+        where: { organizationId, memberId },
+      }),
     ]);
 
     const allRevoked = totalVendors > 0 && revokedCount === totalVendors;

@@ -1,7 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { isTrainingCompliant, type TrainingGroupId } from '@trycompai/company';
 import type { TrainingCertificatePdfService } from './training-certificate-pdf.service';
-import { getGroupStatus, getLatestCompletionDate } from './training-completions';
+import {
+  getGroupStatus,
+  getLatestCompletionDate,
+} from './training-completions';
 import type { TrainingEmailService } from './training-email.service';
 import { resolveMemberForCertificate } from './training-member';
 

@@ -350,8 +350,7 @@ export class CloudSecurityQueryService {
       const serviceId = (rawEvidence.serviceId as string) ?? null;
       const findingKey = (rawEvidence.findingKey as string) ?? null;
       const projectDisplayNameFromEvidence = rawEvidence.projectDisplayName as
-        | string
-        | undefined;
+        string | undefined;
       return {
         id: result.id,
         title: result.title,

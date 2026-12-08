@@ -14,7 +14,10 @@ const contractor: EmploymentState = {
 describe('resolveEmploymentUpdate', () => {
   it('returns nothing when neither employment field is in the update', () => {
     expect(
-      resolveEmploymentUpdate({ current: contractor, update: { jobTitle: 'Eng' } as never }),
+      resolveEmploymentUpdate({
+        current: contractor,
+        update: { jobTitle: 'Eng' } as never,
+      }),
     ).toEqual({});
   });
 

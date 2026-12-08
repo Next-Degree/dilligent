@@ -124,7 +124,8 @@ export const SEED_REVIEW_INPUT_DEFINITIONS: SeedReviewInputDefinition[] = [
     inputRef: '(g) Improvement opportunities',
     whatItCovers:
       'Opportunities for continual improvement raised at the meeting or before.',
-    whereToFind: 'Dilligent > Findings (tagged OFI) + ideas raised at this meeting',
+    whereToFind:
+      'Dilligent > Findings (tagged OFI) + ideas raised at this meeting',
   },
 ];
 

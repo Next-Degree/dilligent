@@ -1,4 +1,11 @@
-import { Body, Controller, HttpCode, Logger, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Logger,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiExcludeController,
   ApiOperation,
@@ -49,7 +56,9 @@ export class InternalVendorDiscoveryController {
   @HttpCode(200)
   @UseGuards(HybridAuthGuard, ServiceTokenOnlyGuard, PermissionGuard)
   @RequirePermission('vendor', 'update')
-  @ApiOperation({ summary: 'Materialise a discovery run into candidates and grants' })
+  @ApiOperation({
+    summary: 'Materialise a discovery run into candidates and grants',
+  })
   @ApiResponse({ status: 200, description: 'Materialisation summary' })
   async materialize(
     @OrganizationId() organizationId: string,
@@ -61,7 +70,10 @@ export class InternalVendorDiscoveryController {
       checkId: DISCOVERY_CHECK_ID,
     });
 
-    const summary = await this.materialization.materialize({ organizationId, rows });
+    const summary = await this.materialization.materialize({
+      organizationId,
+      rows,
+    });
 
     // Inference runs after materialisation so it only ever sees candidates that survived
     // every deterministic tier. It only ever refines suggestions and never changes status,

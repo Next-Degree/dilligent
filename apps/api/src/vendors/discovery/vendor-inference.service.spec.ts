@@ -4,7 +4,11 @@ const mockDb = {
 
 jest.mock('@db', () => ({
   db: mockDb,
-  DiscoveredVendorStatus: { pending: 'pending', approved: 'approved', ignored: 'ignored' },
+  DiscoveredVendorStatus: {
+    pending: 'pending',
+    approved: 'approved',
+    ignored: 'ignored',
+  },
   VendorResolutionMethod: {
     existing_vendor: 'existing_vendor',
     global_catalogue: 'global_catalogue',
@@ -19,7 +23,10 @@ jest.mock('ai', () => ({ generateObject: jest.fn() }));
 
 import { generateObject } from 'ai';
 import { INFERENCE_CONFIDENCE_CEILING } from './vendor-resolution.service';
-import { INFERENCE_BATCH_SIZE, VendorInferenceService } from './vendor-inference.service';
+import {
+  INFERENCE_BATCH_SIZE,
+  VendorInferenceService,
+} from './vendor-inference.service';
 
 const generateObjectMock = generateObject as unknown as jest.Mock;
 
@@ -44,7 +51,11 @@ describe('VendorInferenceService', () => {
   });
 
   const withCandidates = (
-    candidates: Array<{ id: string; displayName: string; inferenceDisplayName?: string | null }>,
+    candidates: Array<{
+      id: string;
+      displayName: string;
+      inferenceDisplayName?: string | null;
+    }>,
   ) => {
     mockDb.discoveredVendorCandidate.findMany.mockResolvedValue(
       candidates.map((c) => ({ inferenceDisplayName: null, ...c })),
@@ -58,7 +69,9 @@ describe('VendorInferenceService', () => {
 
   it('records a suggestion without deciding anything', async () => {
     withCandidates([{ id: 'dvc_1', displayName: 'Acme Tool' }]);
-    generateObjectMock.mockResolvedValue({ object: { suggestions: [suggestion()] } });
+    generateObjectMock.mockResolvedValue({
+      object: { suggestions: [suggestion()] },
+    });
 
     const result = await service.inferPending({ organizationId: 'org_1' });
 
@@ -136,18 +149,24 @@ describe('VendorInferenceService', () => {
 
   it('retains the raw output as evidence', async () => {
     withCandidates([{ id: 'dvc_1', displayName: 'Acme Tool' }]);
-    generateObjectMock.mockResolvedValue({ object: { suggestions: [suggestion()] } });
+    generateObjectMock.mockResolvedValue({
+      object: { suggestions: [suggestion()] },
+    });
 
     await service.inferPending({ organizationId: 'org_1' });
 
-    expect(lastUpdateData().inferenceRawOutput).toMatchObject({ vendorName: 'Acme' });
+    expect(lastUpdateData().inferenceRawOutput).toMatchObject({
+      vendorName: 'Acme',
+    });
   });
 
   it('leaves an unrecognized name unresolved but records the attempt', async () => {
     withCandidates([{ id: 'dvc_1', displayName: 'Internal Thing' }]);
     generateObjectMock.mockResolvedValue({
       object: {
-        suggestions: [suggestion({ displayName: 'Internal Thing', recognized: false })],
+        suggestions: [
+          suggestion({ displayName: 'Internal Thing', recognized: false }),
+        ],
       },
     });
 
@@ -176,10 +195,9 @@ describe('VendorInferenceService', () => {
 
     await service.inferPending({ organizationId: 'org_1' });
 
-    const updates = mockDb.discoveredVendorCandidate.update.mock.calls.map((c) => [
-      c[0].where.id,
-      c[0].data.resolvedName,
-    ]);
+    const updates = mockDb.discoveredVendorCandidate.update.mock.calls.map(
+      (c) => [c[0].where.id, c[0].data.resolvedName],
+    );
     expect(updates).toEqual([
       ['dvc_1', 'FirstCo'],
       ['dvc_2', 'SecondCo'],
@@ -188,7 +206,11 @@ describe('VendorInferenceService', () => {
 
   it('skips candidates whose display name has not changed since the last attempt', async () => {
     mockDb.discoveredVendorCandidate.findMany.mockResolvedValue([
-      { id: 'dvc_1', displayName: 'Acme Tool', inferenceDisplayName: 'Acme Tool' },
+      {
+        id: 'dvc_1',
+        displayName: 'Acme Tool',
+        inferenceDisplayName: 'Acme Tool',
+      },
     ]);
 
     const result = await service.inferPending({ organizationId: 'org_1' });
@@ -199,7 +221,11 @@ describe('VendorInferenceService', () => {
 
   it('re-infers when the display name has changed', async () => {
     mockDb.discoveredVendorCandidate.findMany.mockResolvedValue([
-      { id: 'dvc_1', displayName: 'Acme Tool v2', inferenceDisplayName: 'Acme Tool' },
+      {
+        id: 'dvc_1',
+        displayName: 'Acme Tool v2',
+        inferenceDisplayName: 'Acme Tool',
+      },
     ]);
     generateObjectMock.mockResolvedValue({
       object: { suggestions: [suggestion({ displayName: 'Acme Tool v2' })] },

@@ -149,10 +149,12 @@ export class CloudSecurityService {
           });
 
         if (!accessToken) {
-          const refreshedConnection = await db.integrationConnection.findUnique({
-            where: { id: connectionId },
-            select: { errorMessage: true },
-          });
+          const refreshedConnection = await db.integrationConnection.findUnique(
+            {
+              where: { id: connectionId },
+              select: { errorMessage: true },
+            },
+          );
 
           return {
             success: false,
@@ -397,7 +399,7 @@ export class CloudSecurityService {
                 ...currentVars,
                 detectedServices: [...existingDetected],
                 disabledServices: [...disabledSet],
-              } as unknown as Prisma.InputJsonValue,
+              },
             },
           });
           this.logger.log(
@@ -738,7 +740,9 @@ export class CloudSecurityService {
           detectedServices: [...existingDetected],
           disabledServices: [...updatedDisabled],
           serviceDetectionCompletedAt: new Date().toISOString(),
-          ...(gcpServicesByProject && { servicesByProject: gcpServicesByProject }),
+          ...(gcpServicesByProject && {
+            servicesByProject: gcpServicesByProject,
+          }),
         },
       },
     });
@@ -870,7 +874,7 @@ export class CloudSecurityService {
       new Set(
         findings
           .map((f) => {
-            const evidence = f.evidence as Record<string, unknown> | undefined;
+            const evidence = f.evidence;
             const serviceId = evidence?.serviceId;
             return typeof serviceId === 'string' ? serviceId : null;
           })
@@ -909,7 +913,7 @@ export class CloudSecurityService {
             description: finding.description ?? '',
             severity: finding.passed ? 'info' : finding.severity,
             remediation: finding.remediation ?? null,
-            evidence: (finding.evidence || {}) as object,
+            evidence: finding.evidence || {},
             collectedAt: new Date(finding.createdAt),
           })),
         });

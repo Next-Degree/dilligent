@@ -212,7 +212,7 @@ describe('ConnectionsController', () => {
     });
 
     it('should throw NOT_FOUND when provider does not exist', async () => {
-      mockedGetManifest.mockReturnValue(undefined as never);
+      mockedGetManifest.mockReturnValue(undefined);
 
       await expect(controller.getProvider('nonexistent')).rejects.toThrow(
         HttpException,
@@ -270,7 +270,7 @@ describe('ConnectionsController', () => {
         updatedAt: new Date(),
       };
       mockConnectionService.getConnectionForOrg.mockResolvedValue(connection);
-      mockedGetManifest.mockReturnValue(undefined as never);
+      mockedGetManifest.mockReturnValue(undefined);
 
       const result = await controller.getConnection('conn_1', 'org_1');
 
@@ -335,7 +335,12 @@ describe('ConnectionsController', () => {
           type: 'custom',
           config: {
             credentialFields: [
-              { id: 'roleArn', label: 'Role ARN', type: 'text', required: true },
+              {
+                id: 'roleArn',
+                label: 'Role ARN',
+                type: 'text',
+                required: true,
+              },
             ],
           },
         },
@@ -424,7 +429,7 @@ describe('ConnectionsController', () => {
     });
 
     it('should throw NOT_FOUND when provider does not exist', async () => {
-      mockedGetManifest.mockReturnValue(undefined as never);
+      mockedGetManifest.mockReturnValue(undefined);
 
       await expect(
         controller.createConnection('org_1', {

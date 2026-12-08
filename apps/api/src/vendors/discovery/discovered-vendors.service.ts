@@ -123,7 +123,10 @@ export class DiscoveredVendorsService {
       throw new NotFoundException('Discovered vendor not found');
     }
 
-    if (candidate.status === DiscoveredVendorStatus.approved && candidate.vendorId) {
+    if (
+      candidate.status === DiscoveredVendorStatus.approved &&
+      candidate.vendorId
+    ) {
       const existing = await db.vendor.findFirst({
         where: { id: candidate.vendorId, organizationId },
       });
@@ -132,7 +135,8 @@ export class DiscoveredVendorsService {
       }
     }
 
-    const name = input.name?.trim() || candidate.resolvedName || candidate.displayName;
+    const name =
+      input.name?.trim() || candidate.resolvedName || candidate.displayName;
     if (!name) {
       throw new BadRequestException(
         'This application reported no name, so a vendor name must be supplied.',
@@ -153,7 +157,8 @@ export class DiscoveredVendorsService {
             discoveredAt: candidate.firstSeenAt,
             granteeCount: candidate.granteeCount,
           }),
-        website: input.website?.trim() || candidate.resolvedWebsite || undefined,
+        website:
+          input.website?.trim() || candidate.resolvedWebsite || undefined,
         // A candidate inferred before the vocabulary changed can still carry a retired
         // value, which the create DTO now rejects — normalise it rather than 400 the
         // reviewer for a row they never touched.
@@ -187,7 +192,10 @@ export class DiscoveredVendorsService {
       }),
       db.vendor.update({
         where: { id: vendor.id },
-        data: { source: VendorSource.discovered, discoveredAt: candidate.firstSeenAt },
+        data: {
+          source: VendorSource.discovered,
+          discoveredAt: candidate.firstSeenAt,
+        },
       }),
     ]);
 

@@ -236,7 +236,9 @@ describe('PeopleInviteService', () => {
       (mockDb.organization.findUnique as jest.Mock).mockResolvedValue({
         name: 'Test Org',
       });
-      (mockDb.invitation.create as jest.Mock).mockResolvedValue({ id: 'inv_1' });
+      (mockDb.invitation.create as jest.Mock).mockResolvedValue({
+        id: 'inv_1',
+      });
 
       const results = await service.inviteMembers({
         ...baseParams,
@@ -701,7 +703,11 @@ describe('PeopleInviteService', () => {
       const results = await service.inviteMembers({
         ...baseParams,
         invites: [
-          { email: 'emp@example.com', roles: ['employee'], sendPortalEmail: true },
+          {
+            email: 'emp@example.com',
+            roles: ['employee'],
+            sendPortalEmail: true,
+          },
         ],
       });
 
@@ -1041,7 +1047,9 @@ describe('PeopleInviteService', () => {
           email: 'emp@example.com',
         });
         mockMembers({ target: null });
-        (mockDb.member.create as jest.Mock).mockResolvedValue({ id: 'mem_emp' });
+        (mockDb.member.create as jest.Mock).mockResolvedValue({
+          id: 'mem_emp',
+        });
         (
           mockDb.employeeTrainingVideoCompletion.createMany as jest.Mock
         ).mockResolvedValue({ count: 5 });

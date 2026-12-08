@@ -3,10 +3,7 @@ import { generateEmbedding } from './generate-embedding';
 import { logger } from '../../logger';
 
 export type SourceType =
-  | 'policy'
-  | 'context'
-  | 'manual_answer'
-  | 'knowledge_base_document';
+  'policy' | 'context' | 'manual_answer' | 'knowledge_base_document';
 
 export interface ExistingEmbedding {
   id: string;

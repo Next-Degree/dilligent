@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { db, VendorResolutionMethod } from '@db';
 import { extractDomain } from '../vendor-website';
-import { isUnusableVendorName, normalizeVendorName } from './normalize-vendor-name';
+import {
+  isUnusableVendorName,
+  normalizeVendorName,
+} from './normalize-vendor-name';
 import { registrableDomain } from './registrable-domain';
 
 /**
@@ -56,8 +59,10 @@ interface IntegrationEntry {
 export class VendorResolutionService {
   private readonly logger = new Logger(VendorResolutionService.name);
 
-  private integrationCache: { entries: Map<string, IntegrationEntry>; loadedAt: number } | null =
-    null;
+  private integrationCache: {
+    entries: Map<string, IntegrationEntry>;
+    loadedAt: number;
+  } | null = null;
 
   /**
    * Resolve a discovered application to a known vendor, deterministically where possible.
@@ -94,13 +99,17 @@ export class VendorResolutionService {
     if (this.isFirstParty({ displayName })) {
       return {
         ...unresolved,
-        autoIgnoreReason: 'First-party Google application, not a third-party vendor',
+        autoIgnoreReason:
+          'First-party Google application, not a third-party vendor',
       };
     }
 
     const normalized = normalizeVendorName(displayName);
 
-    const existing = await this.matchExistingVendor({ normalized, organizationId });
+    const existing = await this.matchExistingVendor({
+      normalized,
+      organizationId,
+    });
     if (existing) return existing;
 
     const catalogued = await this.matchGlobalCatalogue(normalized);
@@ -119,7 +128,9 @@ export class VendorResolutionService {
    * first-party would auto-ignore real vendors out of the review queue.
    */
   private isFirstParty({ displayName }: { displayName: string }): boolean {
-    return FIRST_PARTY_NAME_PATTERNS.some((pattern) => pattern.test(displayName.trim()));
+    return FIRST_PARTY_NAME_PATTERNS.some((pattern) =>
+      pattern.test(displayName.trim()),
+    );
   }
 
   /**
@@ -140,7 +151,9 @@ export class VendorResolutionService {
       select: { id: true, name: true, website: true, description: true },
     });
 
-    const match = vendors.find((vendor) => normalizeVendorName(vendor.name) === normalized);
+    const match = vendors.find(
+      (vendor) => normalizeVendorName(vendor.name) === normalized,
+    );
     if (!match) return null;
 
     return {
@@ -156,7 +169,9 @@ export class VendorResolutionService {
   }
 
   /** Tier 2 — the shared catalogue, which yields a canonical website and description. */
-  private async matchGlobalCatalogue(normalized: string): Promise<ResolutionOutcome | null> {
+  private async matchGlobalCatalogue(
+    normalized: string,
+  ): Promise<ResolutionOutcome | null> {
     if (!normalized) return null;
 
     // `contains` is a prefilter for the exact comparison below, not the match itself.
@@ -168,7 +183,12 @@ export class VendorResolutionService {
         ],
       },
       take: 50,
-      select: { website: true, company_name: true, legal_name: true, company_description: true },
+      select: {
+        website: true,
+        company_name: true,
+        legal_name: true,
+        company_description: true,
+      },
     });
 
     const match = rows.find(
@@ -214,7 +234,10 @@ export class VendorResolutionService {
 
   private async loadIntegrations(): Promise<Map<string, IntegrationEntry>> {
     const now = Date.now();
-    if (this.integrationCache && now - this.integrationCache.loadedAt < INTEGRATION_CACHE_TTL_MS) {
+    if (
+      this.integrationCache &&
+      now - this.integrationCache.loadedAt < INTEGRATION_CACHE_TTL_MS
+    ) {
       return this.integrationCache.entries;
     }
 
@@ -235,7 +258,9 @@ export class VendorResolutionService {
         });
       }
     } catch (error) {
-      this.logger.warn(`Could not load integration definitions for resolution: ${String(error)}`);
+      this.logger.warn(
+        `Could not load integration definitions for resolution: ${String(error)}`,
+      );
       // Fall through with whatever was loaded; a miss only costs a resolution tier.
     }
 

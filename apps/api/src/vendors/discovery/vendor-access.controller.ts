@@ -11,7 +11,10 @@ const envelope = (authContext: AuthContextType) => ({
   authType: authContext.authType,
   ...(authContext.userId &&
     authContext.userEmail && {
-      authenticatedUser: { id: authContext.userId, email: authContext.userEmail },
+      authenticatedUser: {
+        id: authContext.userId,
+        email: authContext.userEmail,
+      },
     }),
 });
 
@@ -24,25 +27,35 @@ export class VendorAccessController {
 
   @Get('vendors/:id/access')
   @RequirePermission('vendor', 'read')
-  @ApiOperation({ summary: 'List the members who have authorized access to a vendor' })
+  @ApiOperation({
+    summary: 'List the members who have authorized access to a vendor',
+  })
   async listVendorAccess(
     @Param('id') vendorId: string,
     @OrganizationId() organizationId: string,
     @AuthContext() authContext: AuthContextType,
   ) {
-    const data = await this.vendorAccess.listForVendor({ organizationId, vendorId });
+    const data = await this.vendorAccess.listForVendor({
+      organizationId,
+      vendorId,
+    });
     return { data, count: data.length, ...envelope(authContext) };
   }
 
   @Get('people/:memberId/vendor-access')
   @RequirePermission('vendor', 'read')
-  @ApiOperation({ summary: 'List the vendors and applications a member has authorized' })
+  @ApiOperation({
+    summary: 'List the vendors and applications a member has authorized',
+  })
   async listMemberAccess(
     @Param('memberId') memberId: string,
     @OrganizationId() organizationId: string,
     @AuthContext() authContext: AuthContextType,
   ) {
-    const data = await this.vendorAccess.listForMember({ organizationId, memberId });
+    const data = await this.vendorAccess.listForMember({
+      organizationId,
+      memberId,
+    });
     return { data, count: data.length, ...envelope(authContext) };
   }
 }

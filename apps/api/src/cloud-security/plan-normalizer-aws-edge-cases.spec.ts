@@ -150,7 +150,9 @@ describe('normalizeFixPlan — AWS remediation edge cases', () => {
 // the whole fix falls back to manual steps. The normalizer must guarantee a
 // valid name.
 describe('normalizeFixPlan — CreateLogGroup logGroupName backfill (CS-787)', () => {
-  const createLogGroupStep = (params: Record<string, unknown>): AwsCommandStep =>
+  const createLogGroupStep = (
+    params: Record<string, unknown>,
+  ): AwsCommandStep =>
     makeStep({ service: 'logs', command: 'CreateLogGroupCommand', params });
 
   const updateTrailStep = (logGroupArn: string): AwsCommandStep =>
@@ -247,7 +249,9 @@ describe('normalizeFixPlan — CreateLogGroup logGroupName backfill (CS-787)', (
 
     const result = normalizeFixPlan(plan);
 
-    expect(result.rollbackSteps[0].params.logGroupName).toBe('/compai/cloudtrail');
+    expect(result.rollbackSteps[0].params.logGroupName).toBe(
+      '/compai/cloudtrail',
+    );
   });
 
   it('is a no-op for plans without a CreateLogGroup step', () => {

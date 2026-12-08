@@ -243,7 +243,11 @@ describe('vendor classification vocabulary', () => {
       // only signal they carry. origin/main counted cloud, infrastructure and
       // software_as_a_service; dropping any of them would quietly shrink ISMS
       // third-party scoping during the rolling deploy.
-      for (const retired of ['cloud', 'infrastructure', 'software_as_a_service']) {
+      for (const retired of [
+        'cloud',
+        'infrastructure',
+        'software_as_a_service',
+      ]) {
         expect(
           isExternallyHostedVendor({ category: retired, deliveryModels: [] }),
         ).toBe(true);
@@ -251,9 +255,9 @@ describe('vendor classification vocabulary', () => {
     });
 
     it('does not count a retired value that never implied hosting', () => {
-      expect(isExternallyHostedVendor({ category: 'hr', deliveryModels: [] })).toBe(
-        false,
-      );
+      expect(
+        isExternallyHostedVendor({ category: 'hr', deliveryModels: [] }),
+      ).toBe(false);
     });
   });
 
@@ -294,7 +298,9 @@ describe('vendor classification vocabulary', () => {
 
     it('leaves an active category untouched when labelling a function', () => {
       for (const category of VENDOR_CATEGORIES) {
-        expect(vendorFunctionLabel(category)).toBe(vendorCategoryLabel(category));
+        expect(vendorFunctionLabel(category)).toBe(
+          vendorCategoryLabel(category),
+        );
       }
     });
   });

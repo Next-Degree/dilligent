@@ -169,7 +169,10 @@ export async function loadRiskTreatmentExtras({
       // Not humanizeEnum: the vendor vocabulary has labels a generic title-caser
       // cannot produce ("HR & Recruiting", not "Hr recruiting").
       category: vendorFunctionLabel(vendor.category),
-      inherentLevel: levelLabel(vendor.inherentProbability, vendor.inherentImpact),
+      inherentLevel: levelLabel(
+        vendor.inherentProbability,
+        vendor.inherentImpact,
+      ),
       treatment: humanizeEnum(vendor.treatmentStrategy),
       controls: vendor.treatmentStrategyDescription?.trim() || '—',
       ownerName: ownerName(vendor.assignee),

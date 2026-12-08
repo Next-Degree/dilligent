@@ -87,9 +87,7 @@ export class ActiveExceptionSet {
    * entirely (the common case: no exceptions).
    */
   exceptedResourceIds(connectionId: string, checkId: string): string[] {
-    const ids = this.resourceIdsByConnCheck.get(
-      `${connectionId}::${checkId}`,
-    );
+    const ids = this.resourceIdsByConnCheck.get(`${connectionId}::${checkId}`);
     return ids ? Array.from(ids) : [];
   }
 

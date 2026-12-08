@@ -14,37 +14,43 @@ const SIX_MONTHS_MS = 6 * 30 * 24 * 60 * 60 * 1000;
 export { computeFrameworkComplianceScore } from './frameworks-compliance-score.helper';
 
 export async function getOverviewScores(organizationId: string) {
-  const [allPolicies, allTasks, employees, onboarding, org, trainingFrameworks] =
-    await Promise.all([
-      db.policy.findMany({
-        where: { organizationId, isArchived: false, archivedAt: null },
-      }),
-      db.task.findMany({ where: { organizationId, archivedAt: null } }),
-      db.member.findMany({
-        where: {
-          organizationId,
-          deactivated: false,
-          isActive: true,
-        },
-        include: { user: true },
-      }),
-      db.onboarding.findUnique({
-        where: { organizationId },
-        select: { triggerJobId: true, triggerJobCompleted: true },
-      }),
-      db.organization.findUnique({
-        where: { id: organizationId },
-        select: {
-          securityTrainingStepEnabled: true,
-          deviceAgentStepEnabled: true,
-          backgroundCheckStepEnabled: true,
-        },
-      }),
-      db.frameworkInstance.findMany({
-        where: trainingFrameworkInstancesWhere(organizationId),
-        select: { framework: { select: { name: true } } },
-      }),
-    ]);
+  const [
+    allPolicies,
+    allTasks,
+    employees,
+    onboarding,
+    org,
+    trainingFrameworks,
+  ] = await Promise.all([
+    db.policy.findMany({
+      where: { organizationId, isArchived: false, archivedAt: null },
+    }),
+    db.task.findMany({ where: { organizationId, archivedAt: null } }),
+    db.member.findMany({
+      where: {
+        organizationId,
+        deactivated: false,
+        isActive: true,
+      },
+      include: { user: true },
+    }),
+    db.onboarding.findUnique({
+      where: { organizationId },
+      select: { triggerJobId: true, triggerJobCompleted: true },
+    }),
+    db.organization.findUnique({
+      where: { id: organizationId },
+      select: {
+        securityTrainingStepEnabled: true,
+        deviceAgentStepEnabled: true,
+        backgroundCheckStepEnabled: true,
+      },
+    }),
+    db.frameworkInstance.findMany({
+      where: trainingFrameworkInstancesWhere(organizationId),
+      select: { framework: { select: { name: true } } },
+    }),
+  ]);
 
   const securityTrainingStepEnabled = org?.securityTrainingStepEnabled === true;
   const deviceAgentStepEnabled = org?.deviceAgentStepEnabled === true;
@@ -94,7 +100,9 @@ export async function getOverviewScores(organizationId: string) {
       incompleteTasks,
     },
     people,
-    onboardingTriggerJobId: onboarding?.triggerJobCompleted ? null : (onboarding?.triggerJobId ?? null),
+    onboardingTriggerJobId: onboarding?.triggerJobCompleted
+      ? null
+      : (onboarding?.triggerJobId ?? null),
     documents: await computeDocumentsScore(organizationId),
     findings: await getOrganizationFindings(organizationId),
   };

@@ -32,13 +32,15 @@ export function normalizeTipTapDoc(content: unknown): Prisma.InputJsonObject {
     if (node.type === 'doc') {
       return {
         type: 'doc',
-        content: Array.isArray(node.content) ? (node.content as Prisma.InputJsonValue[]) : [],
+        content: Array.isArray(node.content)
+          ? (node.content as Prisma.InputJsonValue[])
+          : [],
       };
     }
 
     // A single non-doc node (has a string type) → wrap it.
     if (typeof node.type === 'string') {
-      return { type: 'doc', content: [content as Prisma.InputJsonValue] };
+      return { type: 'doc', content: [content] };
     }
   }
 

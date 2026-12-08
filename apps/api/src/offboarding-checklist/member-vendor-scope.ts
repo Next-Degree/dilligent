@@ -34,7 +34,12 @@ export async function getMemberVendorScope({
       select: { id: true },
     }),
     db.vendorAccessGrant.findMany({
-      where: { organizationId, memberId, revokedAt: null, vendorId: { not: null } },
+      where: {
+        organizationId,
+        memberId,
+        revokedAt: null,
+        vendorId: { not: null },
+      },
       select: { vendorId: true },
     }),
   ]);
@@ -42,7 +47,9 @@ export async function getMemberVendorScope({
   return {
     hasObservation: anyGrant !== null,
     observedVendorIds: new Set(
-      grants.map((grant) => grant.vendorId).filter((id): id is string => id !== null),
+      grants
+        .map((grant) => grant.vendorId)
+        .filter((id): id is string => id !== null),
     ),
   };
 }

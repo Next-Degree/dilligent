@@ -76,12 +76,7 @@ function isCustomerVisibleEvent(event: PentestEvent): boolean {
 }
 
 export type PentestReportStatus =
-  | 'provisioning'
-  | 'cloning'
-  | 'running'
-  | 'completed'
-  | 'failed'
-  | 'cancelled';
+  'provisioning' | 'cloning' | 'running' | 'completed' | 'failed' | 'cancelled';
 
 // Alias the SDK progress type so callers inside this module don't import from
 // the SDK directly.

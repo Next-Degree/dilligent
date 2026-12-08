@@ -30,7 +30,6 @@ jest.mock('@trycompai/auth', () => ({
 }));
 
 jest.mock('@db', () => {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const prismaClient = require('@prisma/client');
   return {
     ...prismaClient,
@@ -128,8 +127,7 @@ describe('TrustPortalController OpenAPI request bodies (MCP contract)', () => {
     method: 'post' | 'put',
   ): JsonSchema | undefined => {
     const op = document.paths[routePath]?.[method] as
-      | OperationWithBody
-      | undefined;
+      OperationWithBody | undefined;
     return op?.requestBody?.content?.['application/json']?.schema;
   };
 

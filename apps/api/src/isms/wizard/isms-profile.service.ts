@@ -113,7 +113,9 @@ export class IsmsProfileService {
       wizardAnswersSchema.parse(merged);
     }
 
-    const serialized: Prisma.InputJsonValue = JSON.parse(JSON.stringify(merged));
+    const serialized: Prisma.InputJsonValue = JSON.parse(
+      JSON.stringify(merged),
+    );
 
     const updated = await db.ismsProfile.update({
       where: { id: profile.id },

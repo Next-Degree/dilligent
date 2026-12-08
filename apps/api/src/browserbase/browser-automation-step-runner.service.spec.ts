@@ -75,7 +75,7 @@ function build() {
   jest
     .spyOn(runs, 'createStepRun')
     .mockImplementation(async () => ({ id: 'basr_1' }) as never);
-  jest.spyOn(runs, 'finishStepRun').mockResolvedValue(undefined as never);
+  jest.spyOn(runs, 'finishStepRun').mockResolvedValue(undefined);
 
   const service = new BrowserAutomationStepRunnerService(
     profiles,

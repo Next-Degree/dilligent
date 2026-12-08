@@ -8,7 +8,10 @@ import {
 } from '@db';
 import type { CheckResultRow } from '../../integration-platform/services/check-results.service';
 import { planReconciliation, type ObservedApp } from './grant-reconciler';
-import { markDisappearedCandidates, withdrawUnobservedGrants } from './grant-withdrawal';
+import {
+  markDisappearedCandidates,
+  withdrawUnobservedGrants,
+} from './grant-withdrawal';
 import { granteeKey, matchGranteesToMembers } from './member-matching';
 import { VendorResolutionService } from './vendor-resolution.service';
 
@@ -30,7 +33,9 @@ const GRANT_SOURCE = VendorAccessGrantSource.google_workspace;
 
 @Injectable()
 export class VendorDiscoveryMaterializationService {
-  private readonly logger = new Logger(VendorDiscoveryMaterializationService.name);
+  private readonly logger = new Logger(
+    VendorDiscoveryMaterializationService.name,
+  );
 
   constructor(private readonly resolutionService: VendorResolutionService) {}
 
@@ -138,7 +143,11 @@ export class VendorDiscoveryMaterializationService {
   private async loadMembers(organizationId: string) {
     const members = await db.member.findMany({
       where: { organizationId },
-      select: { id: true, externalUserId: true, user: { select: { email: true } } },
+      select: {
+        id: true,
+        externalUserId: true,
+        user: { select: { email: true } },
+      },
     });
     return members.map((member) => ({
       id: member.id,

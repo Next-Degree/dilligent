@@ -2,7 +2,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { QuestionnaireService } from './questionnaire.service';
 import { UploadsService } from '../uploads/uploads.service';
 
-jest.mock('../uploads/uploads.service', () => ({ UploadsService: class UploadsService {} }));
+jest.mock('../uploads/uploads.service', () => ({
+  UploadsService: class UploadsService {},
+}));
 
 // Mock external dependencies
 jest.mock('@db', () => ({
@@ -265,7 +267,7 @@ describe('QuestionnaireService', () => {
     it('should return error when questionnaire not found', async () => {
       (mockDb.questionnaire.findUnique as jest.Mock).mockResolvedValue(null);
 
-      const result = await service.saveAnswer(baseSaveDto as any);
+      const result = await service.saveAnswer(baseSaveDto);
 
       expect(result).toEqual({
         success: false,
@@ -282,7 +284,7 @@ describe('QuestionnaireService', () => {
         mockDb.questionnaireQuestionAnswer.findFirst as jest.Mock
       ).mockResolvedValue(null);
 
-      const result = await service.saveAnswer(baseSaveDto as any);
+      const result = await service.saveAnswer(baseSaveDto);
 
       expect(result).toEqual({
         success: false,
@@ -309,7 +311,7 @@ describe('QuestionnaireService', () => {
       (syncManualAnswerToVector as jest.Mock).mockResolvedValue(undefined);
       (updateAnsweredCount as jest.Mock).mockResolvedValue(undefined);
 
-      const result = await service.saveAnswer(baseSaveDto as any);
+      const result = await service.saveAnswer(baseSaveDto);
 
       expect(result).toEqual({ success: true });
       expect(mockDb.questionnaireQuestionAnswer.update).toHaveBeenCalledWith(
@@ -363,7 +365,7 @@ describe('QuestionnaireService', () => {
         questionnaireId: 'q1',
         organizationId: 'org_1',
         questionAnswerId: 'qa1',
-      } as any);
+      });
 
       expect(result).toEqual({
         success: false,
@@ -383,7 +385,7 @@ describe('QuestionnaireService', () => {
         questionnaireId: 'q1',
         organizationId: 'org_1',
         questionAnswerId: 'qa1',
-      } as any);
+      });
 
       expect(result).toEqual({
         success: false,
@@ -407,7 +409,7 @@ describe('QuestionnaireService', () => {
         questionnaireId: 'q1',
         organizationId: 'org_1',
         questionAnswerId: 'qa1',
-      } as any);
+      });
 
       expect(result).toEqual({ success: true });
       expect(mockDb.questionnaireQuestionAnswer.update).toHaveBeenCalledWith({
@@ -492,14 +494,17 @@ describe('QuestionnaireService', () => {
         publicAccessToken: 'token_123',
       });
       expect(uploadQuestionnaireFile).toHaveBeenCalled();
-      expect(tasks.trigger).toHaveBeenCalledWith('internal-parse-questionnaire', {
-        inputType: 's3',
-        organizationId: 'org_1',
-        s3Key: 'key',
-        fileName: 'test.pdf',
-        fileType: 'application/pdf',
-        fileSize: 1024,
-      });
+      expect(tasks.trigger).toHaveBeenCalledWith(
+        'internal-parse-questionnaire',
+        {
+          inputType: 's3',
+          organizationId: 'org_1',
+          s3Key: 'key',
+          fileName: 'test.pdf',
+          fileType: 'application/pdf',
+          fileSize: 1024,
+        },
+      );
     });
 
     it('should throw when upload fails', async () => {
@@ -562,9 +567,9 @@ describe('QuestionnaireService', () => {
         answeredQuestions: 0,
       });
 
-      await expect(
-        service.triggerAutoAnswer('qst_1', 'org_1'),
-      ).rejects.toThrow('no parsed questions');
+      await expect(service.triggerAutoAnswer('qst_1', 'org_1')).rejects.toThrow(
+        'no parsed questions',
+      );
       expect(tasks.trigger).not.toHaveBeenCalled();
     });
   });
@@ -586,7 +591,7 @@ describe('QuestionnaireService', () => {
         questionIndex: 0,
         totalQuestions: 5,
         questionnaireId: 'q1',
-      } as any);
+      });
 
       expect(result.success).toBe(true);
       expect(result.answer).toBe('A1');
@@ -613,7 +618,7 @@ describe('QuestionnaireService', () => {
         organizationId: 'org_1',
         questionIndex: 0,
         totalQuestions: 5,
-      } as any);
+      });
 
       expect(result.success).toBe(true);
       expect(saveGeneratedAnswer).not.toHaveBeenCalled();
@@ -634,7 +639,7 @@ describe('QuestionnaireService', () => {
         questionIndex: 0,
         totalQuestions: 5,
         questionnaireId: 'q1',
-      } as any);
+      });
 
       expect(result.success).toBe(false);
       expect(saveGeneratedAnswer).not.toHaveBeenCalled();

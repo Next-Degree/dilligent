@@ -68,7 +68,12 @@ export class VendorAccessService {
         reappearedAt: true,
         vendor: { select: { id: true, name: true, website: true } },
         candidate: {
-          select: { id: true, displayName: true, status: true, resolvedName: true },
+          select: {
+            id: true,
+            displayName: true,
+            status: true,
+            resolvedName: true,
+          },
         },
       },
     });

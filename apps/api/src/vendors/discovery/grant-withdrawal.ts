@@ -33,7 +33,10 @@ export async function withdrawUnobservedGrants({
   });
 
   const staleIds = active
-    .filter((grant) => !observedGrantKeys.has(`${grant.memberId}:${grant.externalAppId}`))
+    .filter(
+      (grant) =>
+        !observedGrantKeys.has(`${grant.memberId}:${grant.externalAppId}`),
+    )
     .map((grant) => grant.id);
 
   if (staleIds.length === 0) return 0;
@@ -79,7 +82,8 @@ export async function markDisappearedCandidates({
   const goneIds = candidates
     .filter(
       (candidate) =>
-        !observedAppIds.has(candidate.externalAppId) && candidate.grants.length === 0,
+        !observedAppIds.has(candidate.externalAppId) &&
+        candidate.grants.length === 0,
     )
     .map((candidate) => candidate.id);
 

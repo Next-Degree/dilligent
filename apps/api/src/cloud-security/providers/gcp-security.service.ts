@@ -1411,8 +1411,7 @@ export class GCPSecurityService {
             allFindings.push({
               id: f.name,
               title: this.formatTitle(f.category),
-              description:
-                f.description || `Security finding: ${f.category}`,
+              description: f.description || `Security finding: ${f.category}`,
               severity: this.mapSeverity(f.severity),
               resourceType: result.resource?.type ?? 'gcp-resource',
               // SCC sometimes omits the per-finding `resourceName` (notably

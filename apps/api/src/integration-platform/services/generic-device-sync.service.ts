@@ -281,9 +281,7 @@ export class GenericDeviceSyncService {
           }
         }
       } catch (error) {
-        this.logger.error(
-          `Error processing device ${identifier}: ${error}`,
-        );
+        this.logger.error(`Error processing device ${identifier}: ${error}`);
         result.errors++;
         result.details.push({
           identifier,
