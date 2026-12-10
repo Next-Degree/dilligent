@@ -1,3 +1,12 @@
+import {
+  isPlatformAdminBlocked,
+  PLATFORM_ADMIN_ROLE,
+  type OrganizationLookupDb,
+} from './platform-admin-email';
+import { isDisabledByRoleDefaults, type RoleNotificationRecord } from './role-notification-defaults';
+
+export type { RoleNotificationRecord } from './role-notification-defaults';
+
 const DEFAULT_PREFERENCES = {
   policyNotifications: true,
   taskReminders: true,
@@ -18,7 +27,7 @@ export type EmailPreferenceType =
   | 'findingNotifications';
 
 // Maps EmailPreferenceType to RoleNotificationSetting field names
-const ROLE_SETTING_FIELDS: Partial<Record<EmailPreferenceType, string>> = {
+const ROLE_SETTING_FIELDS: Partial<Record<EmailPreferenceType, keyof RoleNotificationRecord>> = {
   policyNotifications: 'policyNotifications',
   taskReminders: 'taskReminders',
   taskAssignments: 'taskAssignments',
@@ -28,36 +37,14 @@ const ROLE_SETTING_FIELDS: Partial<Record<EmailPreferenceType, string>> = {
   // unassignedItemsNotifications has no role-level setting
 };
 
-const ADMIN_ROLES = new Set(['owner', 'admin']);
-
-// Portal-only roles should not receive app notifications by default.
-// When no role_notification_setting DB record exists, these defaults apply.
-const PORTAL_ONLY_ROLES = new Set(['employee', 'contractor']);
-const PORTAL_ONLY_DEFAULTS: RoleNotificationRecord = {
-  policyNotifications: true,
-  taskReminders: false,
-  taskAssignments: false,
-  taskMentions: false,
-  weeklyTaskDigest: false,
-  findingNotifications: false,
-};
-
-export interface RoleNotificationRecord {
-  policyNotifications: boolean;
-  taskReminders: boolean;
-  taskAssignments: boolean;
-  taskMentions: boolean;
-  weeklyTaskDigest: boolean;
-  findingNotifications: boolean;
-}
-
 /**
  * Batch version of isUserUnsubscribed.
  *
  * Given a list of email addresses, returns the set of emails that are
  * unsubscribed from the given preferenceType in the given org.
  *
- * Uses 3 DB queries total (regardless of list size) instead of up to 3N.
+ * Uses 3 DB queries total (4 when platform admins are in the list),
+ * regardless of list size, instead of up to 3N.
  * Fail-open: on any error, returns an empty set so all emails are sent.
  */
 export async function getUnsubscribedEmails(
@@ -95,7 +82,7 @@ export async function getUnsubscribedEmails(
         where: { organizationId: string };
       }) => Promise<Array<{ role: string } & RoleNotificationRecord>>;
     };
-  },
+  } & OrganizationLookupDb,
   emails: string[],
   preferenceType: EmailPreferenceType,
   organizationId: string,
@@ -115,10 +102,15 @@ export async function getUnsubscribedEmails(
 
     const unsubscribed = new Set<string>();
 
-    // Step 1: filter out platform admins and legacy all-or-nothing unsubscribes
+    // Step 1: filter out platform admins (outside internal orgs) and legacy
+    // all-or-nothing unsubscribes
+    const blockPlatformAdmins =
+      users.some((u) => u.role === PLATFORM_ADMIN_ROLE) &&
+      (await isPlatformAdminBlocked({ db, organizationId }));
     const survivingUsers: typeof users = [];
     for (const user of users) {
-      if (user.role === 'admin' || user.emailNotificationsUnsubscribed) {
+      const isBlockedAdmin = blockPlatformAdmins && user.role === PLATFORM_ADMIN_ROLE;
+      if (isBlockedAdmin || user.emailNotificationsUnsubscribed) {
         unsubscribed.add(user.email);
       } else {
         survivingUsers.push(user);
@@ -168,7 +160,7 @@ export async function getUnsubscribedEmails(
 
         if (matchingSettings.length > 0) {
           const enabledByRole = matchingSettings.some(
-            (s) => s[roleSettingField as keyof RoleNotificationRecord],
+            (s) => s[roleSettingField],
           );
           if (!enabledByRole) {
             // All roles say OFF — unsubscribed regardless of personal prefs
@@ -176,17 +168,15 @@ export async function getUnsubscribedEmails(
             continue;
           }
           // Role says ON — fall through to personal preferences
-        } else {
-          // No DB records — use built-in defaults for portal-only roles
-          const allPortalOnly = userRoles.every((r) => PORTAL_ONLY_ROLES.has(r));
-          if (allPortalOnly) {
-            const enabled =
-              PORTAL_ONLY_DEFAULTS[roleSettingField as keyof RoleNotificationRecord];
-            if (!enabled) {
-              unsubscribed.add(user.email);
-              continue;
-            }
-          }
+        } else if (
+          isDisabledByRoleDefaults({
+            roles: userRoles,
+            field: roleSettingField,
+          })
+        ) {
+          // No DB records and the built-in role defaults say OFF
+          unsubscribed.add(user.email);
+          continue;
         }
       }
 
@@ -219,8 +209,8 @@ export async function getUnsubscribedEmails(
  * 2. Check role notification settings for the user's roles in the org.
  *    - If ALL roles disable this notification, the user is unsubscribed (no override).
  *    - If ANY role enables it, fall through to personal preferences.
- *    - If no role settings are configured, portal-only roles (employee/contractor)
- *      use built-in defaults; other roles fall through to personal preferences.
+ *    - If no role settings are configured, built-in role defaults apply
+ *      (see role-notification-defaults.ts); if they allow it, fall through.
  * 3. Check personal preferences — any user who previously opted out stays opted out.
  *    Owners/admins can toggle freely; non-admin users see these as read-only in the UI
  *    but their existing opt-outs are still honored so we don't re-subscribe people.
@@ -258,7 +248,7 @@ export async function isUserUnsubscribed(
         where: { organizationId: string; role: { in: string[] } };
       }) => Promise<RoleNotificationRecord[]>;
     };
-  },
+  } & OrganizationLookupDb,
   email: string,
   preferenceType?: EmailPreferenceType,
   organizationId?: string,
@@ -277,8 +267,11 @@ export async function isUserUnsubscribed(
       return false;
     }
 
-    // Platform admins never receive email notifications
-    if (user.role === 'admin') {
+    // Platform admins get no notification email outside internal orgs
+    if (
+      user.role === PLATFORM_ADMIN_ROLE &&
+      (await isPlatformAdminBlocked({ db, organizationId }))
+    ) {
       return true;
     }
 
@@ -327,7 +320,7 @@ export async function isUserUnsubscribed(
         if (roleSettings.length > 0) {
           // Union: if ANY role enables this notification, it's ON
           const enabledByRole = roleSettings.some(
-            (s) => s[roleSettingField as keyof RoleNotificationRecord],
+            (s) => s[roleSettingField],
           );
 
           if (!enabledByRole) {
@@ -338,20 +331,14 @@ export async function isUserUnsubscribed(
           // Role says ON — fall through to personal preferences.
           // This ensures users who previously opted out stay opted out,
           // even if their role matrix now enables the notification.
-        } else {
-          // No DB records — use built-in defaults for portal-only roles
-          const allPortalOnly = userRoles.every((r) =>
-            PORTAL_ONLY_ROLES.has(r),
-          );
-          if (allPortalOnly) {
-            const enabled =
-              PORTAL_ONLY_DEFAULTS[
-                roleSettingField as keyof RoleNotificationRecord
-              ];
-            if (!enabled) {
-              return true;
-            }
-          }
+        } else if (
+          isDisabledByRoleDefaults({
+            roles: userRoles,
+            field: roleSettingField,
+          })
+        ) {
+          // No DB records and the built-in role defaults say OFF
+          return true;
         }
       }
     }
