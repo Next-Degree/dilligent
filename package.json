@@ -12,7 +12,7 @@
     "@number-flow/react": "^0.6.2",
     "@prisma/adapter-pg": "7.10.1",
     "@react-email/components": "^1.0.12",
-    "@react-email/render": "^2.3.1",
+    "@react-email/render": "^2.3.2",
     "@types/bun": "^1.4.5",
     "@types/d3": "^7.4.3",
     "@types/lodash": "^4.17.28",
@@ -31,7 +31,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
-    "react-email": "^6.11.19",
+    "react-email": "^6.11.20",
     "react-hook-form": "^7.93.0",
     "sharp": "^0.35.6",
     "syncpack": "^15.5.0",
@@ -89,7 +89,7 @@
     "better-auth": "~1.7.30",
     "cheerio": "^1.2.0",
     "react-syntax-highlighter": "^16.1.2",
-    "unpdf": "^3.0.0",
+    "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
   "overrides": {
