@@ -6,6 +6,7 @@ import { ApiKeyGuard } from './api-key.guard';
 import { ApiKeyService } from './api-key.service';
 import { AuthController } from './auth.controller';
 import { HybridAuthGuard } from './hybrid-auth.guard';
+import { MagicLinkConfirmController } from './magic-link-confirm.controller';
 import { PermissionGuard } from './permission.guard';
 
 @Module({
@@ -24,7 +25,7 @@ import { PermissionGuard } from './permission.guard';
       disableBodyParser: true,
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, MagicLinkConfirmController],
   providers: [
     ApiKeyService,
     ApiKeyGuard,

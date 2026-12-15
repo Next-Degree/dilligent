@@ -456,14 +456,11 @@ export const auth = betterAuth({
       storeToken: 'hashed',
       sendMagicLink: async ({ email, url }) => {
         // `url` is the API's one-time verify endpoint. The email links to the
-        // app's confirmation page instead, so email scanners that open links
+        // API's confirmation page instead, so email scanners that open links
         // can't use up the token (see magic-link-confirm-url.ts).
         // Flow: user opens link → clicks "Sign in" → API verifies the token,
         // sets the session cookie → API redirects (302) to callbackURL.
-        const confirmUrl = buildMagicLinkConfirmUrl({
-          verifyUrl: url,
-          appUrl: getAppUrl(),
-        });
+        const confirmUrl = buildMagicLinkConfirmUrl({ verifyUrl: url });
         if (process.env.NODE_ENV === 'development') {
           console.log('[Auth] Sending magic link to:', email);
           console.log('[Auth] Magic link URL:', confirmUrl);

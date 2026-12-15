@@ -27,6 +27,17 @@ export async function proxy(request: NextRequest) {
       }
     }
 
+    // Magic link emails sent before the confirmation page moved to the API
+    // point here. Redirect before any page renders, so the token in the query
+    // never reaches the app's browser analytics. Safe to remove once those
+    // links have expired (1 hour after the API change is deployed).
+    if (request.nextUrl.pathname === '/auth/magic-link') {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333';
+      const target = new URL('/v1/auth/magic-link', apiUrl);
+      target.search = request.nextUrl.search;
+      return NextResponse.redirect(target);
+    }
+
     // Check for session cookies across all environment prefixes
     const sessionToken =
       request.cookies.get('__Secure-better-auth.session_token')?.value ||
@@ -55,11 +66,6 @@ export async function proxy(request: NextRequest) {
 
     // Allow unauthenticated access to invite routes
     if (nextUrl.pathname.startsWith('/invite/')) {
-      return response;
-    }
-
-    // Allow unauthenticated access to the magic link confirmation page
-    if (nextUrl.pathname === '/auth/magic-link') {
       return response;
     }
 
