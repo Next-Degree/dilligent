@@ -5874,6 +5874,39 @@
         }
       }
     },
+    "/v1/risks/export.csv": {
+      "get": {
+        "description": "Downloads the risk register as CSV, excluding archived risks: owners, ratings, levels and treatment. Restricted roles only receive risks assigned to them.",
+        "operationId": "RisksExportController_exportRisksCsv_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "CSV file of the risk register"
+          }
+        },
+        "security": [
+          {
+            "apikey": []
+          }
+        ],
+        "summary": "Export the risk register as CSV",
+        "tags": [
+          "Risks"
+        ],
+        "x-mint": {
+          "metadata": {
+            "title": "Export the risk register as CSV | Dilligent API",
+            "sidebarTitle": "Export the risk register as CSV",
+            "description": "Downloads the risk register as CSV, excluding archived risks: owners, ratings, levels and treatment. Restricted roles only receive risks assigned to them.",
+            "og:title": "Export the risk register as CSV | Dilligent API",
+            "og:description": "Downloads the risk register as CSV, excluding archived risks: owners, ratings, levels and treatment. Restricted roles only receive risks assigned to them."
+          }
+        },
+        "x-speakeasy-mcp": {
+          "name": "export-risks-csv"
+        }
+      }
+    },
     "/v1/risks": {
       "get": {
         "description": "List organization risks with owners, departments, severity, mitigation status, and evidence for risk management reporting.",
@@ -8040,6 +8073,39 @@
         },
         "x-speakeasy-mcp": {
           "name": "rescan"
+        }
+      }
+    },
+    "/v1/vendors/export.csv": {
+      "get": {
+        "description": "Downloads all vendors as CSV: classification, sub-processor flag, assignee, owner, ratings, levels and treatment. Commercial fields are not included.",
+        "operationId": "VendorsExportController_exportVendorsCsv_v1",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "CSV file of the vendor list"
+          }
+        },
+        "security": [
+          {
+            "apikey": []
+          }
+        ],
+        "summary": "Export the vendor list as CSV",
+        "tags": [
+          "Vendors"
+        ],
+        "x-mint": {
+          "metadata": {
+            "title": "Export the vendor list as CSV | Dilligent API",
+            "sidebarTitle": "Export the vendor list as CSV",
+            "description": "Downloads all vendors as CSV: classification, sub-processor flag, assignee, owner, ratings, levels and treatment. Commercial fields are not included.",
+            "og:title": "Export the vendor list as CSV | Dilligent API",
+            "og:description": "Downloads all vendors as CSV: classification, sub-processor flag, assignee, owner, ratings, levels and treatment. Commercial fields are not included."
+          }
+        },
+        "x-speakeasy-mcp": {
+          "name": "export-vendors-csv"
         }
       }
     },

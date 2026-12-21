@@ -1,0 +1,112 @@
+import type { Prisma } from '@db';
+import {
+  dataFlowRoleLabel,
+  dataServiceTypeLabel,
+  vendorDeliveryModelLabel,
+  vendorFunctionLabel,
+} from '@trycompai/utils/vendors';
+import { LEVEL_LABEL, ratingLevel } from '../../risks/risk-level';
+import type { CsvCell } from '../../utils/csv';
+import {
+  MEMBER_NAME_EMAIL_SELECT,
+  humanizeEnum,
+  memberDisplayName,
+  toIsoDate,
+} from '../../utils/export-cells';
+
+/**
+ * Columns of the vendor list CSV, in order. Commercial fields (cost, seats,
+ * contract term, renewal, notice period) are intentionally left out.
+ */
+export const VENDOR_CSV_HEADERS = [
+  'ID',
+  'Name',
+  'Website',
+  'Description',
+  'Category',
+  'Delivery models',
+  'Data service types',
+  'Data flow roles',
+  'Sub-processor',
+  'Status',
+  'Assignee',
+  'Assignee email',
+  'Owner',
+  'Owner email',
+  'Source',
+  'Inherent likelihood',
+  'Inherent impact',
+  'Inherent level',
+  'Residual likelihood',
+  'Residual impact',
+  'Residual level',
+  'Treatment strategy',
+  'Treatment description',
+  'Created',
+  'Updated',
+] as const;
+
+export const VENDOR_CSV_SELECT = {
+  id: true,
+  name: true,
+  website: true,
+  description: true,
+  category: true,
+  deliveryModels: true,
+  dataServiceTypes: true,
+  dataFlowRoles: true,
+  isSubProcessor: true,
+  status: true,
+  source: true,
+  inherentProbability: true,
+  inherentImpact: true,
+  residualProbability: true,
+  residualImpact: true,
+  treatmentStrategy: true,
+  treatmentStrategyDescription: true,
+  createdAt: true,
+  updatedAt: true,
+  assignee: MEMBER_NAME_EMAIL_SELECT,
+  owner: MEMBER_NAME_EMAIL_SELECT,
+} satisfies Prisma.VendorSelect;
+
+export type VendorCsvSource = Prisma.VendorGetPayload<{
+  select: typeof VENDOR_CSV_SELECT;
+}>;
+
+function labelList(
+  values: readonly string[],
+  label: (value: string) => string,
+): string {
+  return values.map(label).join(', ');
+}
+
+export function toVendorCsvRow(vendor: VendorCsvSource): CsvCell[] {
+  return [
+    vendor.id,
+    vendor.name,
+    vendor.website ?? '',
+    vendor.description,
+    vendorFunctionLabel(vendor.category),
+    labelList(vendor.deliveryModels, vendorDeliveryModelLabel),
+    labelList(vendor.dataServiceTypes, dataServiceTypeLabel),
+    labelList(vendor.dataFlowRoles, dataFlowRoleLabel),
+    vendor.isSubProcessor ? 'Yes' : 'No',
+    humanizeEnum(vendor.status),
+    memberDisplayName(vendor.assignee),
+    vendor.assignee?.user.email ?? '',
+    memberDisplayName(vendor.owner),
+    vendor.owner?.user.email ?? '',
+    humanizeEnum(vendor.source),
+    humanizeEnum(vendor.inherentProbability),
+    humanizeEnum(vendor.inherentImpact),
+    LEVEL_LABEL[ratingLevel(vendor.inherentProbability, vendor.inherentImpact)],
+    humanizeEnum(vendor.residualProbability),
+    humanizeEnum(vendor.residualImpact),
+    LEVEL_LABEL[ratingLevel(vendor.residualProbability, vendor.residualImpact)],
+    humanizeEnum(vendor.treatmentStrategy),
+    vendor.treatmentStrategyDescription ?? '',
+    toIsoDate(vendor.createdAt),
+    toIsoDate(vendor.updatedAt),
+  ];
+}
