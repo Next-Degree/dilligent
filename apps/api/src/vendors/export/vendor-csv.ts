@@ -5,7 +5,7 @@ import {
   vendorDeliveryModelLabel,
   vendorFunctionLabel,
 } from '@trycompai/utils/vendors';
-import { LEVEL_LABEL, ratingLevel } from '../../risks/risk-level';
+import { UNRATED_CELLS, ratingCells } from '../../risks/export/rating-cells';
 import type { CsvCell } from '../../utils/csv';
 import {
   MEMBER_NAME_EMAIL_SELECT,
@@ -74,23 +74,32 @@ export type VendorCsvSource = Prisma.VendorGetPayload<{
   select: typeof VENDOR_CSV_SELECT;
 }>;
 
-function labelList(
-  values: readonly string[],
-  label: (value: string) => string,
-): string {
+function labelList({
+  values,
+  label,
+}: {
+  values: readonly string[];
+  label: (value: string) => string;
+}): string {
   return values.map(label).join(', ');
 }
 
 export function toVendorCsvRow(vendor: VendorCsvSource): CsvCell[] {
+  // Unassessed vendors still hold the schema-default ratings; the vendor table
+  // shows "—" for them, so the export leaves the rating cells blank too.
+  const isAssessed = vendor.status !== 'not_assessed';
   return [
     vendor.id,
     vendor.name,
     vendor.website ?? '',
     vendor.description,
     vendorFunctionLabel(vendor.category),
-    labelList(vendor.deliveryModels, vendorDeliveryModelLabel),
-    labelList(vendor.dataServiceTypes, dataServiceTypeLabel),
-    labelList(vendor.dataFlowRoles, dataFlowRoleLabel),
+    labelList({
+      values: vendor.deliveryModels,
+      label: vendorDeliveryModelLabel,
+    }),
+    labelList({ values: vendor.dataServiceTypes, label: dataServiceTypeLabel }),
+    labelList({ values: vendor.dataFlowRoles, label: dataFlowRoleLabel }),
     vendor.isSubProcessor ? 'Yes' : 'No',
     humanizeEnum(vendor.status),
     memberDisplayName(vendor.assignee),
@@ -98,12 +107,18 @@ export function toVendorCsvRow(vendor: VendorCsvSource): CsvCell[] {
     memberDisplayName(vendor.owner),
     vendor.owner?.user.email ?? '',
     humanizeEnum(vendor.source),
-    humanizeEnum(vendor.inherentProbability),
-    humanizeEnum(vendor.inherentImpact),
-    LEVEL_LABEL[ratingLevel(vendor.inherentProbability, vendor.inherentImpact)],
-    humanizeEnum(vendor.residualProbability),
-    humanizeEnum(vendor.residualImpact),
-    LEVEL_LABEL[ratingLevel(vendor.residualProbability, vendor.residualImpact)],
+    ...(isAssessed
+      ? ratingCells({
+          likelihood: vendor.inherentProbability,
+          impact: vendor.inherentImpact,
+        })
+      : UNRATED_CELLS),
+    ...(isAssessed
+      ? ratingCells({
+          likelihood: vendor.residualProbability,
+          impact: vendor.residualImpact,
+        })
+      : UNRATED_CELLS),
     humanizeEnum(vendor.treatmentStrategy),
     vendor.treatmentStrategyDescription ?? '',
     toIsoDate(vendor.createdAt),

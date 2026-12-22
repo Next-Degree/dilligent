@@ -64,9 +64,33 @@ describe('toVendorCsvRow', () => {
   it('computes inherent and residual levels with the shared risk bands', () => {
     // very_likely (5) x severe (5) = 25 -> score 10 -> Very high.
     // possible (3) x moderate (3) = 9 -> score 4 -> Low.
-    const row = toVendorCsvRow(buildVendor());
+    const row = toVendorCsvRow(buildVendor({ status: 'assessed' }));
+    expect(cell(row, 'Inherent likelihood')).toBe('Very likely');
+    expect(cell(row, 'Inherent impact')).toBe('Severe');
     expect(cell(row, 'Inherent level')).toBe('Very high');
+    expect(cell(row, 'Residual likelihood')).toBe('Possible');
+    expect(cell(row, 'Residual impact')).toBe('Moderate');
     expect(cell(row, 'Residual level')).toBe('Low');
+  });
+
+  it('leaves ratings blank for an unassessed vendor, matching the table', () => {
+    const row = toVendorCsvRow(buildVendor({ status: 'not_assessed' }));
+    for (const header of [
+      'Inherent likelihood',
+      'Inherent impact',
+      'Inherent level',
+      'Residual likelihood',
+      'Residual impact',
+      'Residual level',
+    ] as const) {
+      expect(cell(row, header)).toBe('');
+    }
+    expect(row).toHaveLength(VENDOR_CSV_HEADERS.length);
+  });
+
+  it('still rates a vendor whose assessment is in progress', () => {
+    const row = toVendorCsvRow(buildVendor({ status: 'in_progress' }));
+    expect(cell(row, 'Inherent level')).toBe('Very high');
   });
 
   it('fills assignee and leaves an unset owner and website empty', () => {

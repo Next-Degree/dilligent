@@ -6,7 +6,7 @@ import {
   memberDisplayName,
   toIsoDate,
 } from '../../utils/export-cells';
-import { LEVEL_LABEL, ratingLevel } from '../risk-level';
+import { ratingCells } from './rating-cells';
 
 /** Columns of the risk register CSV, in order. */
 export const RISK_CSV_HEADERS = [
@@ -62,12 +62,11 @@ export function toRiskCsvRow(risk: RiskCsvSource): CsvCell[] {
     humanizeEnum(risk.status),
     memberDisplayName(risk.assignee),
     risk.assignee?.user.email ?? '',
-    humanizeEnum(risk.likelihood),
-    humanizeEnum(risk.impact),
-    LEVEL_LABEL[ratingLevel(risk.likelihood, risk.impact)],
-    humanizeEnum(risk.residualLikelihood),
-    humanizeEnum(risk.residualImpact),
-    LEVEL_LABEL[ratingLevel(risk.residualLikelihood, risk.residualImpact)],
+    ...ratingCells({ likelihood: risk.likelihood, impact: risk.impact }),
+    ...ratingCells({
+      likelihood: risk.residualLikelihood,
+      impact: risk.residualImpact,
+    }),
     humanizeEnum(risk.treatmentStrategy),
     risk.treatmentStrategyDescription ?? '',
     toIsoDate(risk.createdAt),

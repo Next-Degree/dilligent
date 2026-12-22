@@ -18,6 +18,12 @@ describe('extractDownloadDescription', () => {
     ).toBe('Exported vendor list CSV');
   });
 
+  it('accepts a trailing slash like the other download paths', () => {
+    expect(extractDownloadDescription('/v1/risks/export.csv/', 'GET')).toBe(
+      'Exported risk register CSV',
+    );
+  });
+
   it('ignores non-GET requests and unrelated paths', () => {
     expect(
       extractDownloadDescription('/v1/risks/export.csv', 'POST'),
