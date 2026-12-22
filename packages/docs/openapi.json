@@ -15159,6 +15159,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "frameworkInstanceIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated framework instance IDs. Only returns tasks linked to at least one of them.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {

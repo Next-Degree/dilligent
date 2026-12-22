@@ -66,6 +66,19 @@ function normalizeDepartment(
   return trimmed;
 }
 
+/** Parses a comma-separated (or repeated) ID query param; blank means "no filter". */
+function parseIdsParam(
+  raw: string | string[] | undefined,
+): string[] | undefined {
+  if (!raw) return undefined;
+  const ids = [raw]
+    .flat()
+    .flatMap((value) => value.split(','))
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+  return ids.length > 0 ? ids : undefined;
+}
+
 @ApiTags('Tasks')
 @ApiExtraModels(TaskResponseDto, AttachmentResponseDto)
 @Controller({ path: 'tasks', version: '1' })
@@ -142,10 +155,18 @@ export class TasksController {
     required: false,
     description: 'Include controls and automations with runs',
   })
+  @ApiQuery({
+    name: 'frameworkInstanceIds',
+    required: false,
+    type: String,
+    description:
+      'Comma-separated framework instance IDs. Only returns tasks linked to at least one of them.',
+  })
   async getTasks(
     @OrganizationId() organizationId: string,
     @AuthContext() authContext: AuthContextType,
     @Query('includeRelations') includeRelations?: string,
+    @Query('frameworkInstanceIds') frameworkInstanceIds?: string | string[],
   ) {
     // Build assignment filter for restricted roles (employee/contractor)
     const assignmentFilter = buildTaskAssignmentFilter(
@@ -156,6 +177,7 @@ export class TasksController {
 
     return await this.tasksService.getTasks(organizationId, assignmentFilter, {
       includeRelations: includeRelations === 'true',
+      frameworkInstanceIds: parseIdsParam(frameworkInstanceIds),
     });
   }
 

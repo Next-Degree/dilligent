@@ -100,7 +100,7 @@ export class TasksService {
   async getTasks(
     organizationId: string,
     assignmentFilter: Prisma.TaskWhereInput = {},
-    options?: { includeRelations?: boolean },
+    options?: { includeRelations?: boolean; frameworkInstanceIds?: string[] },
   ) {
     try {
       const [tasks, activeFrameworkNames] = await Promise.all([
@@ -109,6 +109,13 @@ export class TasksService {
             organizationId,
             archivedAt: null,
             ...assignmentFilter,
+            ...(options?.frameworkInstanceIds && {
+              frameworkControlLinks: {
+                some: {
+                  frameworkInstanceId: { in: options.frameworkInstanceIds },
+                },
+              },
+            }),
           },
           ...(options?.includeRelations && {
             include: {
