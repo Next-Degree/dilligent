@@ -163,7 +163,7 @@
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
     "fleetctl": "^4.96.0",
-    "glob": "^15.0.5",
+    "glob": "^15.0.9",
     "jsdom": "^31.3.0",
     "postcss": "^8.5.35",
     "raw-loader": "^4.0.2",
