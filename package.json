@@ -177,6 +177,9 @@
     },
     "@trycompai/design-system": {
       "shadcn": "^4.24.0"
-    }
+    },
+    "mysql2": "^3.27.0",
+    "plist": "^6.0.1",
+    "parse5": "^8.1.1"
   }
 }
