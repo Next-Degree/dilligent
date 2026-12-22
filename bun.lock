@@ -136,8 +136,8 @@
         "@react-email/components": "^1.0.12",
         "@react-email/render": "^2.3.2",
         "@thallesp/nestjs-better-auth": "^2.8.1",
-        "@trigger.dev/build": "4.9.7",
-        "@trigger.dev/sdk": "4.9.7",
+        "@trigger.dev/build": "4.9.10",
+        "@trigger.dev/sdk": "4.9.10",
         "@trycompai/auth": "workspace:*",
         "@trycompai/billing": "workspace:*",
         "@trycompai/company": "workspace:*",
@@ -203,7 +203,7 @@
         "prettier": "^3.10.3",
         "source-map-support": "^0.5.21",
         "supertest": "^7.3.2",
-        "trigger.dev": "4.9.7",
+        "trigger.dev": "4.9.10",
         "ts-jest": "^29.4.15",
         "ts-loader": "^9.6.2",
         "ts-node": "^10.9.2",
@@ -277,8 +277,8 @@
         "@tiptap/extension-mention": "3.35.3",
         "@tiptap/extension-table": "3.35.3",
         "@tiptap/react": "3.35.3",
-        "@trigger.dev/react-hooks": "4.9.7",
-        "@trigger.dev/sdk": "4.9.7",
+        "@trigger.dev/react-hooks": "4.9.10",
+        "@trigger.dev/sdk": "4.9.10",
         "@trycompai/auth": "workspace:*",
         "@trycompai/billing": "workspace:*",
         "@trycompai/company": "workspace:*",
@@ -367,7 +367,7 @@
         "@testing-library/jest-dom": "^8.0.0",
         "@testing-library/react": "^16.3.3",
         "@testing-library/user-event": "^14.6.15",
-        "@trigger.dev/build": "4.9.7",
+        "@trigger.dev/build": "4.9.10",
         "@types/d3": "^7.4.3",
         "@types/jspdf": "^2.0.0",
         "@types/node": "^26.6.12",
@@ -382,7 +382,7 @@
         "postcss": "^8.5.35",
         "raw-loader": "^4.0.2",
         "tailwindcss": "^4.3.5",
-        "trigger.dev": "4.9.7",
+        "trigger.dev": "4.9.10",
         "typescript": "^5.9.3",
         "vite-tsconfig-paths": "^6.1.1",
         "vitest": "^5.1.2",
@@ -2634,15 +2634,15 @@
 
     "@topcli/prompts": ["@topcli/prompts@4.0.0", "", {}, "sha512-kkKYPb4k/6kRdnESt77B5vJrrYnYHIYczwv0P1c+tfN/IWEx3KZeKEHoUq7sImIyBEXWdA2uakIroD9pmRJziQ=="],
 
-    "@trigger.dev/build": ["@trigger.dev/build@4.9.7", "", { "dependencies": { "@prisma/config": "^6.10.0", "@trigger.dev/core": "4.9.7", "mlly": "^1.7.1", "pkg-types": "^1.1.3", "tinyglobby": "^0.2.2", "tsconfck": "3.1.3" }, "peerDependencies": { "@typescript/typescript6": "^6.0.0", "typescript": ">=5.0.0" }, "optionalPeers": ["@typescript/typescript6", "typescript"] }, "sha512-ZvFUeQk3jwItzwiwNCGwQEP23QlakGlhPucf4NNf+vqRoAh+f8JimQnPMYqkUlMd2PvpS9l/cciROKnApwmpfA=="],
+    "@trigger.dev/build": ["@trigger.dev/build@4.9.10", "", { "dependencies": { "@prisma/config": "^6.10.0", "@trigger.dev/core": "4.9.10", "mlly": "^1.7.1", "pkg-types": "^1.1.3", "tinyglobby": "^0.2.2", "tsconfck": "3.1.3" }, "peerDependencies": { "@typescript/typescript6": "^6.0.0", "typescript": ">=5.0.0" }, "optionalPeers": ["@typescript/typescript6", "typescript"] }, "sha512-Nh2l8LODePUy0OD8me0+CGocYcUAZdyHSrx2R1LA7ij/GKg7hz4+mo/1I16h6F4cgHC4YHHlMGrApZIrlDpZxA=="],
 
-    "@trigger.dev/core": ["@trigger.dev/core@4.9.7", "", { "dependencies": { "@bugsnag/cuid": "^3.1.1", "@electric-sql/client": "1.3.0", "@google-cloud/precise-date": "^4.0.0", "@jsonhero/path": "^1.0.21", "@opentelemetry/api": "1.9.1", "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/exporter-logs-otlp-http": "0.219.0", "@opentelemetry/exporter-metrics-otlp-http": "0.219.0", "@opentelemetry/exporter-trace-otlp-http": "0.219.0", "@opentelemetry/host-metrics": "^0.38.3", "@opentelemetry/instrumentation": "0.219.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/sdk-logs": "0.219.0", "@opentelemetry/sdk-metrics": "2.8.0", "@opentelemetry/sdk-trace-base": "2.8.0", "@opentelemetry/sdk-trace-node": "2.8.0", "@s2-dev/streamstore": "0.25.0", "dequal": "^2.0.3", "eventsource": "^3.0.5", "eventsource-parser": "^3.0.0", "humanize-duration": "^3.27.3", "jose": "^5.4.0", "nanoid": "3.3.18", "prom-client": "^15.1.0", "socket.io-client": "4.8.4", "std-env": "^3.8.1", "tinyexec": "^0.3.2", "uncrypto": "^0.1.3", "zod": "^3.25.56 || ^4.0.0", "zod-validation-error": "^5.0.0" } }, "sha512-Tvy0gSzIZE+w3suyUOIL0S0ISUJ9fBTOMkQo1mTWvLSRRaG5hWXWayho/Bb/SzOCKUBwyTN3XxG+VygbNDx8rg=="],
+    "@trigger.dev/core": ["@trigger.dev/core@4.9.10", "", { "dependencies": { "@bugsnag/cuid": "^3.1.1", "@electric-sql/client": "1.3.0", "@google-cloud/precise-date": "^4.0.0", "@jsonhero/path": "^1.0.21", "@opentelemetry/api": "1.9.1", "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/core": "2.8.0", "@opentelemetry/exporter-logs-otlp-http": "0.219.0", "@opentelemetry/exporter-metrics-otlp-http": "0.219.0", "@opentelemetry/exporter-trace-otlp-http": "0.219.0", "@opentelemetry/host-metrics": "^0.38.3", "@opentelemetry/instrumentation": "0.219.0", "@opentelemetry/resources": "2.8.0", "@opentelemetry/sdk-logs": "0.219.0", "@opentelemetry/sdk-metrics": "2.8.0", "@opentelemetry/sdk-trace-base": "2.8.0", "@opentelemetry/sdk-trace-node": "2.8.0", "@s2-dev/streamstore": "0.25.0", "dequal": "^2.0.3", "eventsource": "^3.0.5", "eventsource-parser": "^3.0.0", "humanize-duration": "^3.27.3", "jose": "^5.4.0", "nanoid": "3.3.18", "prom-client": "^15.1.0", "socket.io-client": "4.8.4", "std-env": "^3.8.1", "tinyexec": "^0.3.2", "uncrypto": "^0.1.3", "zod": "^3.25.56 || ^4.0.0", "zod-validation-error": "^5.0.0" } }, "sha512-38eBy8imYfhA2ft7pPEgLoL4C96FyzeBbRfMWa6vD2nhbRc20j9PTQzk9NL/OcK3UlVlVdjYuZYemQ40clCd9w=="],
 
-    "@trigger.dev/react-hooks": ["@trigger.dev/react-hooks@4.9.7", "", { "dependencies": { "@trigger.dev/core": "^4.9.7", "swr": "^2.2.5" }, "peerDependencies": { "react": "^18.0 || ^19.0 || ^19.0.0-rc", "react-dom": "^18.0 || ^19.0 || ^19.0.0-rc" } }, "sha512-E0eQ58OlvrvZX9JU6olTZ27W7aeeQgiiPgUb/WvUDyWgFixX/CgQ9Wnqs/FidTYR2/e7MwsgeJfka6MaRh1U8g=="],
+    "@trigger.dev/react-hooks": ["@trigger.dev/react-hooks@4.9.10", "", { "dependencies": { "@trigger.dev/core": "^4.9.10", "swr": "^2.2.5" }, "peerDependencies": { "react": "^18.0 || ^19.0 || ^19.0.0-rc", "react-dom": "^18.0 || ^19.0 || ^19.0.0-rc" } }, "sha512-MvhX52O7VZMbTSvRUcSc9TqAy10zEGaTuLorpCtJ3q3T+wiHMZ4iWdlqcZG+ABnglrXONTpNC8iEQUhkCqChRQ=="],
 
-    "@trigger.dev/schema-to-json": ["@trigger.dev/schema-to-json@4.9.7", "", { "dependencies": { "@sodaru/yup-to-json-schema": "^2", "@trigger.dev/core": "4.9.7", "effect": "^3", "zod": "^3.25.56 || ^4.0.0", "zod-to-json-schema": "^3.25.0" }, "peerDependencies": { "@sinclair/typebox": ">=0.34.30", "arktype": ">=2.0.0", "runtypes": ">=5.0.0", "superstruct": ">=0.14.2", "valibot": ">=0.41.0" }, "optionalPeers": ["@sinclair/typebox", "arktype", "runtypes", "superstruct", "valibot"] }, "sha512-ZnALWRisoDJI2w0JJesUr+OvS7QoBWBWJaNcEDw8KWue7/KATiSdWY3pM1+SObqtaudXgRlRweRXhB/lz8ngpw=="],
+    "@trigger.dev/schema-to-json": ["@trigger.dev/schema-to-json@4.9.10", "", { "dependencies": { "@sodaru/yup-to-json-schema": "^2", "@trigger.dev/core": "4.9.10", "effect": "^3", "zod": "^3.25.56 || ^4.0.0", "zod-to-json-schema": "^3.25.0" }, "peerDependencies": { "@sinclair/typebox": ">=0.34.30", "arktype": ">=2.0.0", "runtypes": ">=5.0.0", "superstruct": ">=0.14.2", "valibot": ">=0.41.0" }, "optionalPeers": ["@sinclair/typebox", "arktype", "runtypes", "superstruct", "valibot"] }, "sha512-+VyYuEpko3RBdL6c//0ZH9xmg4TH7gxmMDMUfxssd2rMo7wh3nWQerPLUxkxWOr829Wy7aiDv3hjl91jBTbxag=="],
 
-    "@trigger.dev/sdk": ["@trigger.dev/sdk@4.9.7", "", { "dependencies": { "@opentelemetry/api": "1.9.1", "@opentelemetry/semantic-conventions": "1.41.1", "@trigger.dev/core": "4.9.7", "uncrypto": "^0.1.3" }, "peerDependencies": { "@ai-sdk/otel": ">=1.0.0-0 <2", "@aws-sdk/client-sts": "^3.840.0", "ai": "^5.0.0 || ^6.0.0 || >=7.0.0-canary <8", "react": "^18.0 || ^19.0", "zod": "^3.25.56 || ^4.0.0" }, "optionalPeers": ["@ai-sdk/otel", "@aws-sdk/client-sts", "ai", "react"] }, "sha512-7sjxfw85AvOy8fMAauvQL1yx8uZxMYJxIwepY4T3Q1ViWZPEBu4IfiASmeU+QF8azebgb5UsNTLekWZY0Gi+Xw=="],
+    "@trigger.dev/sdk": ["@trigger.dev/sdk@4.9.10", "", { "dependencies": { "@opentelemetry/api": "1.9.1", "@opentelemetry/semantic-conventions": "1.41.1", "@trigger.dev/core": "4.9.10", "uncrypto": "^0.1.3" }, "peerDependencies": { "@ai-sdk/otel": ">=1.0.0-0 <2", "@aws-sdk/client-sts": "^3.840.0", "ai": "^5.0.0 || ^6.0.0 || >=7.0.0-canary <8", "react": "^18.0 || ^19.0", "zod": "^3.25.56 || ^4.0.0" }, "optionalPeers": ["@ai-sdk/otel", "@aws-sdk/client-sts", "ai", "react"] }, "sha512-OqU8vp6MD6zGrORZKqJLkrzpwHiBvV60c0K5fHpL57EjYChjj2gtpnVIXVdKdFrDviuynA7KaamBTruo4UFszw=="],
 
     "@trycompai/api": ["@trycompai/api@workspace:apps/api"],
 
@@ -5796,7 +5796,7 @@
 
     "tree-kill": ["tree-kill@1.2.2", "", { "bin": { "tree-kill": "cli.js" } }, "sha512-L0Orpi8qGpRG//Nd+H90vFB+3iHnue1zSSGmNOOCh1GLJ7rUKVwV2HvijphGQS2UmhUZewS9VgvxYIdgr+fG1A=="],
 
-    "trigger.dev": ["trigger.dev@4.9.7", "", { "dependencies": { "@babel/parser": "^7.29.7", "@clack/prompts": "0.11.0", "@depot/cli": "0.0.1-cli.2.80.0", "@modelcontextprotocol/sdk": "^1.31.0", "@opentelemetry/api": "1.9.1", "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/instrumentation": "0.219.0", "@s2-dev/streamstore": "^0.25.0", "@trigger.dev/build": "4.9.7", "@trigger.dev/core": "4.9.7", "@trigger.dev/schema-to-json": "4.9.7", "ansi-escapes": "^7.0.0", "braces": "^3.0.3", "c12": "^3.3.4", "chalk": "^5.2.0", "chokidar": "^3.6.0", "cli-table3": "^0.6.3", "commander": "^9.4.1", "confbox": "^0.2.2", "defu": "^6.1.4", "dotenv": "^16.4.5", "esbuild": "^0.28.2", "eventsource": "^3.0.2", "evt": "^2.4.13", "fast-npm-meta": "^0.2.2", "git-last-commit": "^1.0.1", "has-flag": "^5.0.1", "ignore": "^7.0.5", "import-in-the-middle": "3.0.1", "ini": "^5.0.0", "jiti": "^2.6.1", "json-stable-stringify": "^1.3.0", "jsonc-parser": "3.2.1", "magicast": "^0.3.4", "mlly": "^1.7.1", "nypm": "^0.5.4", "open": "^10.0.3", "p-limit": "^6.2.0", "p-retry": "^6.1.0", "pkg-types": "^1.1.3", "posthog-node": "5.35.6", "resolve": "^1.22.8", "semver": "^7.5.0", "signal-exit": "^4.1.0", "socket.io-client": "4.8.4", "source-map-support": "0.5.21", "std-env": "^3.7.0", "strip-ansi": "^7.1.0", "supports-color": "^10.0.0", "tar": "^8.1.4", "tinyexec": "^0.3.1", "tinyglobby": "^0.2.10", "xdg-app-paths": "^8.3.0", "zod": "4.6.7", "zod-validation-error": "^5.0.0" }, "bin": { "trigger": "dist/esm/index.js" } }, "sha512-n6uf/YxqQSQquqf24ENesMLwHhrUzeoGFFEcgGUM9Vl0x6ihX55GbaZ5tPP52kYTDQcSnO2YzbK+q+cKywA2yw=="],
+    "trigger.dev": ["trigger.dev@4.9.10", "", { "dependencies": { "@babel/parser": "^7.29.7", "@clack/prompts": "0.11.0", "@depot/cli": "0.0.1-cli.2.80.0", "@modelcontextprotocol/sdk": "^1.31.0", "@opentelemetry/api": "1.9.1", "@opentelemetry/api-logs": "0.219.0", "@opentelemetry/instrumentation": "0.219.0", "@s2-dev/streamstore": "^0.25.0", "@trigger.dev/build": "4.9.10", "@trigger.dev/core": "4.9.10", "@trigger.dev/schema-to-json": "4.9.10", "ansi-escapes": "^7.0.0", "braces": "^3.0.3", "c12": "^3.3.4", "chalk": "^5.2.0", "chokidar": "^3.6.0", "cli-table3": "^0.6.3", "commander": "^9.4.1", "confbox": "^0.2.2", "defu": "^6.1.4", "dotenv": "^16.4.5", "esbuild": "^0.28.2", "eventsource": "^3.0.2", "evt": "^2.4.13", "fast-npm-meta": "^0.2.2", "git-last-commit": "^1.0.1", "has-flag": "^5.0.1", "ignore": "^7.0.5", "import-in-the-middle": "3.0.1", "ini": "^5.0.0", "jiti": "^2.6.1", "json-stable-stringify": "^1.3.0", "jsonc-parser": "3.2.1", "magicast": "^0.3.4", "mlly": "^1.7.1", "nypm": "^0.5.4", "open": "^10.0.3", "p-limit": "^6.2.0", "p-retry": "^6.1.0", "pkg-types": "^1.1.3", "posthog-node": "5.35.6", "resolve": "^1.22.8", "semver": "^7.5.0", "signal-exit": "^4.1.0", "socket.io-client": "4.8.4", "source-map-support": "0.5.21", "std-env": "^3.7.0", "strip-ansi": "^7.1.0", "supports-color": "^10.0.0", "tar": "^8.1.4", "tinyexec": "^0.3.1", "tinyglobby": "^0.2.10", "xdg-app-paths": "^8.3.0", "zod": "4.6.7", "zod-validation-error": "^5.0.0" }, "bin": { "trigger": "dist/esm/index.js" } }, "sha512-8p5OfknYsJMLOJXD4zdQD6xbp+mYyIwS0gd+ufJuuP1AsJ7Vqf3+rWK9aZIJ/KrwuCyIr3aELJw9qyydFWnllw=="],
 
     "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
 
