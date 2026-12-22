@@ -18,7 +18,7 @@
     "@types/lodash": "^4.17.28",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "ai": "^7.1.5",
+    "ai": "^7.1.17",
     "concurrently": "^10.1.0",
     "d3": "^7.9.2",
     "date-fns": "^4.4.0",
