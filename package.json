@@ -31,7 +31,7 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "react-dnd": "^16.0.1",
     "react-dnd-html5-backend": "^16.0.1",
-    "react-email": "^6.11.20",
+    "react-email": "^6.11.21",
     "react-hook-form": "^7.94.0",
     "sharp": "^0.35.6",
     "syncpack": "^15.5.0",
