@@ -162,7 +162,7 @@
     "@vitest/ui": "^5.1.2",
     "eslint": "^10.17.0",
     "eslint-config-next": "16.5.3",
-    "fleetctl": "^4.96.0",
+    "fleetctl": "^5.0.1",
     "glob": "^15.0.9",
     "jsdom": "^31.3.0",
     "postcss": "^8.5.35",
