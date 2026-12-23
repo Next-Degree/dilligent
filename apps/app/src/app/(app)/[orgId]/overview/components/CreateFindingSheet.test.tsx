@@ -212,6 +212,16 @@ describe('CreateFindingSheet', () => {
     ).toBe(true);
   });
 
+  it('keeps the caller pre-selected target when the framework is corrected on open', () => {
+    renderSheet({
+      defaultTarget: { kind: 'task', id: 'tsk_none' },
+      defaultType: 'iso27001',
+    });
+    expect(
+      screen.getAllByTestId('trigger').some((t) => t.textContent === 'Unlinked task'),
+    ).toBe(true);
+  });
+
   it('narrows again when switching to another target kind', () => {
     renderSheet();
     fireEvent.click(screen.getByLabelText('Show tasks from all frameworks'));

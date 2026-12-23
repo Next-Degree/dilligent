@@ -149,17 +149,22 @@ export function CreateFindingSheet({
     },
   });
 
+  const defaultTargetId = defaultTarget?.id;
   // Some targets are listed per framework, so one picked under the previous
   // framework may not belong to the new one.
   const handleFrameworkChange = useCallback(
     (type: FindingType) => {
       if (type === form.getValues('type')) return;
       form.setValue('type', type);
-      if (isFrameworkScopedKind(form.getValues('targetKind'))) {
+      const { targetKind: kind, targetId } = form.getValues();
+      // The caller's own pre-selection is deliberate, so show it rather than drop it.
+      if (targetId && targetId === defaultTargetId) {
+        setShowAllTargets(true);
+      } else if (isFrameworkScopedKind(kind)) {
         form.setValue('targetId', '');
       }
     },
-    [form],
+    [form, defaultTargetId],
   );
 
   // On open, start from the caller's framework, falling back to one the org
