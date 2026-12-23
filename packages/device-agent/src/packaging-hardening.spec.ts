@@ -42,6 +42,7 @@ describe('electron-builder packaging hardening', () => {
       EnableCookieEncryption: true,
       LoadBrowserProcessSpecificV8Snapshot: false,
       GrantFileProtocolExtraPrivileges: false,
+      WasmTrapHandlers: true,
     });
   });
 

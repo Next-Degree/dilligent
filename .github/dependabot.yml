@@ -10,6 +10,10 @@ updates:
       interval: daily
     target-branch: 'main'
     open-pull-requests-limit: 25
+    # Wait a week before proposing newly published releases. Security updates
+    # are not delayed by this.
+    cooldown:
+      default-days: 7
     groups:
       # Group minor/patch security bumps so the bot opens one PR instead of
       # dozens, keeping the queue manageable.
@@ -34,6 +38,10 @@ updates:
       interval: daily
     target-branch: 'main'
     open-pull-requests-limit: 10
+    # Wait a week before proposing newly published releases. Security updates
+    # are not delayed by this.
+    cooldown:
+      default-days: 7
     groups:
       security:
         applies-to: security-updates

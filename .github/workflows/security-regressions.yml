@@ -39,7 +39,7 @@ jobs:
           bun-version: '1.4.4'
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run db:generate
-      - run: bunx turbo run build --filter=@trycompai/auth --filter=@trycompai/company --filter=@trycompai/billing --filter=@trycompai/email --filter=@trycompai/utils --filter=@trycompai/integration-platform
+      - run: bunx turbo run build --filter=@trycompai/auth --filter=@trycompai/company --filter=@trycompai/billing --filter=@trycompai/email --filter=@trycompai/utils --filter=@trycompai/integration-platform --filter=@trycompai/ui
       - name: API authorization, batch, and storage regressions
         working-directory: apps/api
         run: >-

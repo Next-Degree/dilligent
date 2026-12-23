@@ -1,8 +1,13 @@
 // Flips Electron fuses after packing (before code signing) and verifies them
-// on a packaged app. electron-builder 25 has no `electronFuses` option.
+// on a packaged app.
 const path = require('node:path');
-const { FuseV1Options, FuseVersion, flipFuses, getCurrentFuseWire } = require('@electron/fuses');
-const { FuseState } = require('@electron/fuses/dist/constants');
+const {
+  FuseState,
+  FuseV1Options,
+  FuseVersion,
+  flipFuses,
+  getCurrentFuseWire,
+} = require('@electron/fuses');
 
 const WANTED_FUSES = {
   RunAsNode: false,
@@ -13,6 +18,8 @@ const WANTED_FUSES = {
   EnableCookieEncryption: true,
   LoadBrowserProcessSpecificV8Snapshot: false,
   GrantFileProtocolExtraPrivileges: false,
+  // Electron's own default. Listed because every fuse must be set explicitly.
+  WasmTrapHandlers: true,
 };
 
 const toFuseConfig = () => {
