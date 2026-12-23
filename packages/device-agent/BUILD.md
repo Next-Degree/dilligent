@@ -142,6 +142,19 @@ without it unless the `ALLOW_UNSIGNED_MAC_RELEASE` repository variable is set to
 builds are blocked by Gatekeeper on first launch and cannot auto-update, so
 users who install one must reinstall manually once signed builds ship.
 
+### Electron fuses
+
+`scripts/electron-fuses.js` runs as the electron-builder `afterPack` hook, before
+signing. It turns off Node mode (`ELECTRON_RUN_AS_NODE`), `NODE_OPTIONS` and
+`--inspect*`, and turns on ASAR integrity validation and ASAR-only loading.
+Check a packaged app with:
+
+```bash
+node scripts/electron-fuses.js verify release/linux-unpacked/dilligent-device-agent
+```
+
+The release workflow runs this check for every platform.
+
 ### Windows
 
 Set these environment variables for Authenticode signing:

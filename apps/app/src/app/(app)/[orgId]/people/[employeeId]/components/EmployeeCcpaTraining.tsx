@@ -8,7 +8,7 @@ import { TrainingGroupPanel, safeEmployeeName, type EmployeeWithUser } from './T
 
 interface EmployeeCcpaTrainingProps {
   employee: EmployeeWithUser;
-  organization: Organization;
+  organization: Pick<Organization, 'id' | 'securityTrainingStepEnabled'>;
   view: TrainingGroupView;
 }
 

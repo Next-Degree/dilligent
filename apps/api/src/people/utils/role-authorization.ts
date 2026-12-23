@@ -1,5 +1,8 @@
 import { ForbiddenException, HttpException } from '@nestjs/common';
-import type { CallerAuthority } from './caller-authority';
+import {
+  type CallerAuthority,
+  resolveActorAuthority,
+} from './caller-authority';
 import {
   assertCanManageHeldRoles,
   authorizeTargetRoles,
@@ -82,6 +85,68 @@ export async function authorizeRoleChange({
     if (!(error instanceof HttpException)) throw error;
     throw new ForbiddenException(
       `You cannot change the roles of this member. ${error.message}`,
+    );
+  }
+}
+
+/** Who is asking. Session callers carry a userId; API keys carry only scopes. */
+export interface MemberActor {
+  userId?: string;
+  roles?: string[] | null;
+  isApiKey?: boolean;
+  apiKeyScopes?: string[];
+}
+
+/** Build the actor from a request AuthContext — one place, both endpoints. */
+export function toMemberActor(authContext: {
+  userId?: string;
+  userRoles: string[] | null;
+  isApiKey: boolean;
+  apiKeyScopes?: string[];
+}): MemberActor {
+  return {
+    userId: authContext.userId,
+    roles: authContext.userRoles,
+    isApiKey: authContext.isApiKey,
+    apiKeyScopes: authContext.apiKeyScopes,
+  };
+}
+
+/**
+ * Reinstating a removed or inactive member re-grants every role the dormant row
+ * still holds, so it is a role assignment and must clear the same ceiling as
+ * `authorizeRoleChange`: the caller must have authority over each stored role,
+ * and only an owner may restore a member who holds the owner role. Refuses
+ * (403) rather than downgrading, mirroring the role-edit path.
+ */
+export async function authorizeRoleRestoration({
+  organizationId,
+  targetMember,
+  actor,
+}: {
+  organizationId: string;
+  targetMember: { id: string; userId: string; role: string };
+  actor?: MemberActor;
+}): Promise<void> {
+  const restoredRoles = parseRoles(targetMember.role);
+  const caller = await resolveActorAuthority({ organizationId, actor });
+  if (caller.roles.includes(OWNER_ROLE)) return;
+  if (restoredRoles.includes(OWNER_ROLE)) {
+    throw new ForbiddenException(
+      'Only an owner can reinstate a member who holds the owner role',
+    );
+  }
+
+  try {
+    await assertCanManageHeldRoles({
+      organizationId,
+      roles: restoredRoles,
+      caller,
+    });
+  } catch (error) {
+    if (!(error instanceof HttpException)) throw error;
+    throw new ForbiddenException(
+      `You cannot reinstate this member. ${error.message}`,
     );
   }
 }

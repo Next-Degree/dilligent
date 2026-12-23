@@ -17,6 +17,8 @@ Docker uses **separate env files** (not a root `.env`):
 | `apps/app/.env` | app |
 | `apps/portal/.env` | portal |
 
+These files never go into an image. Containers get them at runtime through `env_file`; `NEXT_PUBLIC_*` values are inlined at build time, so pass them as the build args declared in `apps/app/Dockerfile` and `apps/portal/Dockerfile`.
+
 ### Minimal Required Environment
 
 For a functional deployment:
@@ -74,6 +76,8 @@ bunx trigger.dev@latest deploy
 ```
 
 ### Troubleshooting
+
+Integration checks only reach public addresses. If a check must reach a host on your private network (for example a firewall at `192.168.1.1`), set `INTEGRATION_ALLOWED_PRIVATE_NETWORKS` (comma-separated CIDRs, such as `192.168.1.0/24`) on the API and on the Trigger.dev workers.
 
 View logs to debug missing env vars:
 

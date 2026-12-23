@@ -1,10 +1,8 @@
 import { filterComplianceMembers } from '@/lib/compliance';
 import { getRequiredTrainingGroups } from '@/lib/training/required-groups';
-import { auth } from '@/utils/auth';
 import type { EmployeeTrainingVideoCompletion, Member, Policy, User } from '@db';
 import { db } from '@db/server';
 import type { TrainingGroupId } from '@trycompai/company';
-import { headers } from 'next/headers';
 import { EmployeeCompletionChart } from './EmployeeCompletionChart';
 
 // Define EmployeeWithUser type similar to EmployeesList
@@ -12,13 +10,8 @@ interface EmployeeWithUser extends Member {
   user: User;
 }
 
-export async function EmployeesOverview() {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  const organizationId = session?.session.activeOrganizationId;
-
+/** `organizationId` must be the URL org the parent page already guarded. */
+export async function EmployeesOverview({ organizationId }: { organizationId: string }) {
   let employees: EmployeeWithUser[] = [];
   let policies: Policy[] = [];
   let trainingCompletions: EmployeeTrainingVideoCompletion[] = [];

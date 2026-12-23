@@ -106,6 +106,11 @@ jobs:
           AUTO_UPDATE_URL: ${{ inputs.auto_update_url }}
         run: bun run package:mac
 
+      - name: Verify Electron fuses
+        run: |
+          node scripts/electron-fuses.js verify "release/mac/Dilligent Device Agent.app"
+          node scripts/electron-fuses.js verify "release/mac-arm64/Dilligent Device Agent.app"
+
       - name: Upload macOS artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -162,6 +167,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AUTO_UPDATE_URL: ${{ inputs.auto_update_url }}
         run: bun run package:linux
+
+      - name: Verify Electron fuses
+        run: node scripts/electron-fuses.js verify release/linux-unpacked/dilligent-device-agent
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

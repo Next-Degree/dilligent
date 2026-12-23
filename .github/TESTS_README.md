@@ -68,17 +68,18 @@ See [BRANCH_PROTECTION.md](BRANCH_PROTECTION.md) for setup instructions.
   - `release-tests.yml` - Production validation suite
 
 - **Deployment**
-  - `database-migrations-main.yml` - Auto-migrate dev database
+  - `database-migrations-main.yml` - Auto-migrate production database
   - `release.yml` - release-please release PR, tags & changelog
 
 ## Secrets Required
 
-Add these to your repository settings → Secrets and variables → Actions:
-
 ### Required
 
-- `DATABASE_URL_DEV` - Development database connection (for dev branch)
-- `DATABASE_URL_PROD` - Production database connection (for main branch)
+- `DATABASE_URL_DEV` - Development database connection (for the dev-branch migration workflow)
+- `DATABASE_URL_PROD` - Production database connection (for the main-branch migration workflow)
+
+> Both are currently repository secrets, which resolve on every ref: a branch can edit the workflow YAML, so the `if: github.ref == ...` guard is only defence in depth. Scoping each URL to a reviewer-gated GitHub **environment** and setting `environment:` on the job closes that gap.
+
 
 ### Optional
 

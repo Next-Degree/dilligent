@@ -1,6 +1,8 @@
 import { auth } from '@/utils/auth';
 
 import { getFleetInstance } from '@/lib/fleet';
+import { getOwnedLabelHosts } from '@/lib/fleet-label-hosts';
+import { requireRoutePermission } from '@/lib/permissions.server';
 import { serverApi } from '@/lib/server-api-client';
 import { getRequiredTrainingGroups } from '@/lib/training/required-groups';
 import { buildTrainingGroupView } from '@/lib/training/training-view';
@@ -9,13 +11,15 @@ import { db } from '@db/server';
 import { daysSinceCheckIn, getDeviceComplianceStatus } from '@trycompai/utils/devices';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import type { CheckDetails, DeviceWithChecks } from '../devices/types';
 import type {
   BackgroundCheckBillingStatus,
   BackgroundCheckRecord,
 } from './components/backgroundCheckTypes';
 import { Employee } from './components/Employee';
+import type { EmployeeNameChange } from './components/EmployeeDetails';
+import { getEmployeePolicyStatuses } from './get-employee-policy-statuses';
 
 const MDM_POLICY_ID = -9999;
 
@@ -25,6 +29,8 @@ export default async function EmployeeDetailsPage({
   params: Promise<{ employeeId: string; orgId: string }>;
 }) {
   const { employeeId, orgId } = await params;
+  // Checked here, not only in the layouts: an RSC request can skip layouts.
+  await requireRoutePermission('people', orgId);
 
   const session = await auth.api.getSession({
     headers: await headers(),
@@ -40,10 +46,6 @@ export default async function EmployeeDetailsPage({
   const canEditMembers =
     currentUserMember?.role.includes('owner') || currentUserMember?.role.includes('admin') || false;
 
-  if (!orgId) {
-    redirect('/');
-  }
-
   const [
     policies,
     trainingGroups,
@@ -51,15 +53,21 @@ export default async function EmployeeDetailsPage({
     employee,
     backgroundCheckRes,
     backgroundCheckBillingRes,
+    personRes,
   ] = await Promise.all([
-    getPoliciesTasks(employeeId),
+    getEmployeePolicyStatuses({
+      orgId,
+      employeeId,
+      viewerRole: currentUserMember?.role,
+    }),
     getRequiredTrainingGroups(orgId),
     db.employeeTrainingVideoCompletion.findMany({
       where: { memberId: employeeId, member: { organizationId: orgId } },
     }),
-    getEmployee(employeeId),
+    getEmployee({ employeeId, orgId }),
     serverApi.get<BackgroundCheckRecord | null>(`/v1/people/${employeeId}/background-check`),
     serverApi.get<BackgroundCheckBillingStatus>('/v1/background-check-billing/status'),
+    serverApi.get<EmployeeNameChange>(`/v1/people/${employeeId}`),
   ]);
 
   // If employee doesn't exist, show 404 page
@@ -67,7 +75,15 @@ export default async function EmployeeDetailsPage({
     notFound();
   }
 
-  const organization = await db.organization.findUnique({ where: { id: orgId } });
+  const organization = await db.organization.findUnique({
+    where: { id: orgId },
+    select: {
+      id: true,
+      securityTrainingStepEnabled: true,
+      deviceAgentStepEnabled: true,
+      backgroundCheckStepEnabled: true,
+    },
+  });
 
   if (!organization) {
     notFound();
@@ -91,6 +107,14 @@ export default async function EmployeeDetailsPage({
       fleetPolicies={fleetPolicies}
       host={device}
       canEdit={canEditMembers}
+      nameChange={
+        personRes.data
+          ? {
+              canRename: personRes.data.canRename === true,
+              renameBlockedReason: personRes.data.renameBlockedReason ?? null,
+            }
+          : undefined
+      }
       organization={organization}
       memberDevice={memberDevice}
       orgId={orgId}
@@ -113,21 +137,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const getEmployee = async (employeeId: string) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  const organizationId = session?.session.activeOrganizationId;
-
-  if (!organizationId) {
-    redirect('/');
-  }
-
+// Keyed by the URL orgId, which the page verified with requireRoutePermission.
+const getEmployee = async ({ employeeId, orgId }: { employeeId: string; orgId: string }) => {
   const employee = await db.member.findFirst({
     where: {
       id: employeeId,
-      organizationId,
+      organizationId: orgId,
     },
     include: {
       user: true,
@@ -135,32 +150,6 @@ const getEmployee = async (employeeId: string) => {
   });
 
   return employee;
-};
-
-const getPoliciesTasks = async (employeeId: string) => {
-  const session = await auth.api.getSession({
-    headers: await headers(),
-  });
-
-  const organizationId = session?.session.activeOrganizationId;
-
-  if (!organizationId) {
-    redirect('/');
-  }
-
-  const policies = await db.policy.findMany({
-    where: {
-      organizationId: organizationId,
-      status: 'published',
-      isRequiredToSign: true,
-      isArchived: false,
-    },
-    orderBy: {
-      name: 'asc',
-    },
-  });
-
-  return policies;
 };
 
 const getFleetPolicies = async (member: Member & { user: User }) => {
@@ -175,8 +164,11 @@ const getFleetPolicies = async (member: Member & { user: User }) => {
   }
 
   try {
-    const deviceResponse = await fleet.get(`/labels/${member.fleetDmLabelId}/hosts`);
-    const device = deviceResponse.data.hosts?.[0];
+    const [device] = await getOwnedLabelHosts({
+      fleet,
+      labelId: member.fleetDmLabelId,
+      ownerId: member.id,
+    });
 
     if (!device) {
       console.log(

@@ -8,6 +8,7 @@
  * API documentation: https://api-docs.neon.tech/reference/getting-started-with-neon-api
  */
 
+import { logoDevUrl } from '../../logo';
 import type { IntegrationManifest } from '../../types';
 import {
   appAvailabilityCheck,
@@ -27,7 +28,9 @@ export const neonManifest: IntegrationManifest = {
   description:
     'Monitor Neon serverless Postgres projects for encryption, TLS, audit logging, retention, backups and organization MFA.',
   category: 'Cloud',
-  logoUrl: 'https://img.logo.dev/neon.tech?token=pk_AZatYxV5QDSfWpRDaBxzRQ&format=png&retina=true',
+  get logoUrl() {
+    return logoDevUrl({ domain: 'neon.tech', format: 'png', retina: true });
+  },
   docsUrl: 'https://api-docs.neon.tech/reference/getting-started-with-neon-api',
   aliases: ['neondb', 'neon database', 'neon postgres'],
   isActive: true,

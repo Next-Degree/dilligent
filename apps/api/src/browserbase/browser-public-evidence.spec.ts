@@ -38,6 +38,17 @@ jest.mock('sharp', () =>
   jest.fn(() => ({ metadata: async () => ({ height: 100 }) })),
 );
 
+// The guard's CDP behaviour has its own spec; here only the hosts it is given
+// matter, so the real allowedEvidenceHosts still runs.
+jest.mock('./browser-evidence-host-guard', () => ({
+  ...jest.requireActual('./browser-evidence-host-guard'),
+  startEvidenceHostGuard: jest.fn(async () => ({
+    stop: async () => undefined,
+    violations: () => [],
+  })),
+}));
+
+import { startEvidenceHostGuard } from './browser-evidence-host-guard';
 import { resolveEvidencePage } from './browser-evidence-page';
 
 const SAVED_PROFILE = {
@@ -127,6 +138,10 @@ describe('executeBrowserEvidence auth staging', () => {
     expect(reloginWithStoredCredentials).not.toHaveBeenCalled();
     // The timeline must not claim an auth stage the run never performed.
     expect(result.logs.map((log) => log.stage)).not.toContain('auth');
+    // With no connection to widen it, the run is confined to its own target.
+    expect(startEvidenceHostGuard).toHaveBeenCalledWith(
+      expect.objectContaining({ allowedHosts: ['vendor.example.com'] }),
+    );
   });
 
   it('still checks auth and re-logs in for a saved-session step', async () => {
