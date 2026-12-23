@@ -117,7 +117,9 @@ export function CreateFindingSheet({
 }: CreateFindingSheetProps) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showAllTargets, setShowAllTargets] = useState(false);
+  const defaultTargetId = defaultTarget?.id;
+  // A pre-selected target may not be linked to the framework, so start unfiltered.
+  const [showAllTargets, setShowAllTargets] = useState(Boolean(defaultTargetId));
   const { hasPermission } = usePermissions();
   const canCreateFinding = hasPermission('finding', 'create');
 
@@ -149,7 +151,6 @@ export function CreateFindingSheet({
     },
   });
 
-  const defaultTargetId = defaultTarget?.id;
   // Some targets are listed per framework, so one picked under the previous
   // framework may not belong to the new one.
   const handleFrameworkChange = useCallback(
@@ -256,7 +257,7 @@ export function CreateFindingSheet({
         toast.success('Finding created successfully');
         onOpenChange(false);
         form.reset();
-        setShowAllTargets(false);
+        setShowAllTargets(Boolean(defaultTargetId));
         onSuccess?.();
       } catch (error) {
         toast.error(
@@ -266,7 +267,7 @@ export function CreateFindingSheet({
         setIsSubmitting(false);
       }
     },
-    [createFinding, createFn, form, onOpenChange, onSuccess],
+    [createFinding, createFn, defaultTargetId, form, onOpenChange, onSuccess],
   );
 
   const groupedTemplates = useMemo<Record<string, FindingTemplate[]>>(() => {

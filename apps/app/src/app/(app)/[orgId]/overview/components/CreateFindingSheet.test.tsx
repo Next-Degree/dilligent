@@ -212,11 +212,11 @@ describe('CreateFindingSheet', () => {
     ).toBe(true);
   });
 
-  it('keeps the caller pre-selected target when the framework is corrected on open', () => {
-    renderSheet({
-      defaultTarget: { kind: 'task', id: 'tsk_none' },
-      defaultType: 'iso27001',
-    });
+  it.each([
+    ['is corrected', 'iso27001' as const],
+    ['stays the same', undefined],
+  ])('shows a caller pre-selected target when the framework %s on open', (_label, defaultType) => {
+    renderSheet({ defaultTarget: { kind: 'task', id: 'tsk_none' }, defaultType });
     expect(
       screen.getAllByTestId('trigger').some((t) => t.textContent === 'Unlinked task'),
     ).toBe(true);
