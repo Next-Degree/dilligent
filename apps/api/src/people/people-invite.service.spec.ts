@@ -863,7 +863,6 @@ describe('PeopleInviteService', () => {
           target: {
             id: 'member_caller',
           userId: CALLER_USER_ID,
-            userId: CALLER_USER_ID,
             role: callerRole,
             deactivated: false,
             isActive: true,
