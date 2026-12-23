@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { db, VendorResolutionMethod } from '@db';
+import { TRUSTED_SHARED_VENDOR_WHERE } from '../vendor-assessment-source';
 import { extractDomain } from '../vendor-website';
 import { isUnusableVendorName, normalizeVendorName } from './normalize-vendor-name';
 import { registrableDomain } from './registrable-domain';
@@ -166,6 +167,8 @@ export class VendorResolutionService {
           { company_name: { contains: normalized, mode: 'insensitive' } },
           { legal_name: { contains: normalized, mode: 'insensitive' } },
         ],
+        // Rows other tenants submitted stay hidden until reviewed.
+        AND: [TRUSTED_SHARED_VENDOR_WHERE],
       },
       take: 50,
       select: { website: true, company_name: true, legal_name: true, company_description: true },

@@ -75,6 +75,18 @@ describe('VendorResolutionService', () => {
       expect(outcome.resolvedDescription).toBe('Workspace');
     });
 
+    it('ignores catalogue rows another tenant submitted that are not approved', async () => {
+      await resolve();
+
+      expect(mockDb.globalVendors.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            AND: [{ OR: [{ tenantSubmitted: false }, { approved: true }] }],
+          }),
+        }),
+      );
+    });
+
     it('falls to integration definitions when the catalogue has no match', async () => {
       mockDb.dynamicIntegration.findMany.mockResolvedValue([
         { name: 'Notion', description: 'Notion integration', baseUrl: 'https://api.notion.com/v1' },

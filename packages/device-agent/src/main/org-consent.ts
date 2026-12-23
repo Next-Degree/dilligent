@@ -1,6 +1,9 @@
 import { app, BrowserWindow, dialog } from 'electron';
+import { CHECK_INTERVAL_MS } from '../shared/constants';
 import { log } from './logger';
 import { approveOrganization, getApprovedOrganizationIds } from './store';
+
+const CHECK_INTERVAL_HOURS = CHECK_INTERVAL_MS / (60 * 60 * 1000);
 
 interface ListedOrganization {
   organizationId: string;
@@ -55,8 +58,7 @@ function askToReport(org: ListedOrganization): boolean {
     type: 'question',
     title: 'Report This Device?',
     message: `Report this device's compliance to ${org.organizationName}?`,
-    detail:
-      "Dilligent will send this computer's name, serial number, model, operating system version and security check results to this organization every hour. Allow only organizations you work for.",
+    detail: `Dilligent will send this computer's name, serial number, model, operating system version and security check results to this organization every ${CHECK_INTERVAL_HOURS} hours. Allow only organizations you work for.`,
     buttons: ['Allow', "Don't Allow"],
     // Enter or Escape never shares anything: allowing takes a deliberate click.
     defaultId: 1,

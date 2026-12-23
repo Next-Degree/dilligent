@@ -375,7 +375,7 @@ export function createCheckContext(options: CheckContextOptions): {
       if (!merged['Content-Type'] && !merged['content-type']) {
         merged['Content-Type'] = 'application/json';
       }
-      return fetch(url.toString(), {
+      return send(url.toString(), {
         method: 'POST',
         headers: merged,
         body: body != null ? (typeof body === 'string' ? body : JSON.stringify(body)) : undefined,

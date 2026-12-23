@@ -103,6 +103,22 @@ describe('public destination policy', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('refuses a private host for postRaw', async () => {
+    const calls = recordFetch(() => json({}));
+    const ctx = makeCtx('http://169.254.169.254');
+    await expect(ctx.postRaw('/login', {})).rejects.toBeInstanceOf(BlockedDestinationError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('refuses a cross-origin redirect from postRaw', async () => {
+    const calls = recordFetch(() => redirect('https://evil.example.org/', 307));
+    const ctx = makeCtx(VENDOR_ORIGIN);
+    await expect(ctx.postRaw('/login', { password: 'x' })).rejects.toThrow(
+      /another origin/,
+    );
+    expect(calls).toHaveLength(1);
+  });
+
   it('keeps working for a public host', async () => {
     const calls = recordFetch(() => json({ ok: true }));
     const ctx = makeCtx('https://api.vendor.com');
