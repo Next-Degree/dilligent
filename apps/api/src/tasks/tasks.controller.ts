@@ -35,6 +35,7 @@ import {
   buildTaskAssignmentFilter,
   hasTaskAccess,
 } from '../utils/assignment-filter';
+import { parseIdsParam } from '../utils/parse-ids-param';
 import {
   AttachmentResponseDto,
   TaskResponseDto,
@@ -64,19 +65,6 @@ function normalizeDepartment(
     );
   }
   return trimmed;
-}
-
-/** Parses a comma-separated (or repeated) ID query param; blank means "no filter". */
-function parseIdsParam(
-  raw: string | string[] | undefined,
-): string[] | undefined {
-  if (!raw) return undefined;
-  const ids = [raw]
-    .flat()
-    .flatMap((value) => value.split(','))
-    .map((id) => id.trim())
-    .filter((id) => id.length > 0);
-  return ids.length > 0 ? ids : undefined;
 }
 
 @ApiTags('Tasks')

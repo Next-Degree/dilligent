@@ -93,14 +93,17 @@ describe('EvidenceFormsController', () => {
   });
 
   describe('listForms', () => {
-    it('should call service.listForms and return result', () => {
+    it('should call service.listForms and return result', async () => {
       const mockForms = [{ type: 'security-awareness' }];
-      mockService.listForms.mockReturnValue(mockForms);
+      mockService.listForms.mockResolvedValue(mockForms);
 
-      const result = controller.listForms();
+      const result = await controller.listForms('org_1', 'frm_1,frm_2');
 
       expect(result).toEqual(mockForms);
-      expect(service.listForms).toHaveBeenCalled();
+      expect(service.listForms).toHaveBeenCalledWith({
+        organizationId: 'org_1',
+        frameworkInstanceIds: ['frm_1', 'frm_2'],
+      });
     });
   });
 

@@ -23,8 +23,15 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import {
+  ApiHeader,
+  ApiOperation,
+  ApiQuery,
+  ApiSecurity,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
+import { parseIdsParam } from '../utils/parse-ids-param';
 import { EvidenceFormsService } from './evidence-forms.service';
 
 @ApiTags('Evidence Forms')
@@ -49,8 +56,21 @@ export class EvidenceFormsController {
     summary: 'List evidence forms',
     description: 'List all available pre-built evidence forms',
   })
-  listForms() {
-    return this.evidenceFormsService.listForms();
+  @ApiQuery({
+    name: 'frameworkInstanceIds',
+    required: false,
+    type: String,
+    description:
+      'Comma-separated framework instance IDs. Only returns forms linked to at least one of them.',
+  })
+  async listForms(
+    @OrganizationId() organizationId: string,
+    @Query('frameworkInstanceIds') frameworkInstanceIds?: string | string[],
+  ) {
+    return this.evidenceFormsService.listForms({
+      organizationId,
+      frameworkInstanceIds: parseIdsParam(frameworkInstanceIds),
+    });
   }
 
   @Get('statuses')

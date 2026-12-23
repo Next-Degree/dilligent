@@ -30,6 +30,17 @@ const AREA_OPTIONS: { value: FindingArea; label: string }[] = [
   { value: FindingArea.policies, label: 'Policies (general)' },
 ];
 
+/** Target kinds linked to frameworks, with the noun used in the "show all" label. */
+const FRAMEWORK_SCOPED_KINDS: Partial<Record<TargetKind, string>> = {
+  task: 'tasks',
+  policy: 'policies',
+  evidenceFormType: 'document types',
+};
+
+export function isFrameworkScopedKind(kind: TargetKind): boolean {
+  return kind in FRAMEWORK_SCOPED_KINDS;
+}
+
 type Option = { id: string; label: string };
 
 interface FindingTargetPickerProps {
@@ -39,7 +50,7 @@ interface FindingTargetPickerProps {
   endpointOverrides?: Partial<Record<TargetKind, string | null>>;
   /** False until the org's frameworks have been fetched. */
   frameworksLoaded: boolean;
-  /** Instances of the finding's framework. Tasks are narrowed to these. */
+  /** Instances of the finding's framework. Framework-linked targets are narrowed to these. */
   frameworkInstanceIds: string[];
 }
 
@@ -76,6 +87,7 @@ export function FindingTargetPicker({
 
   return (
     <EntityPicker
+      key={kind}
       kind={kind}
       value={value}
       onChange={onChange}
@@ -94,31 +106,33 @@ function EntityPicker({
   frameworksLoaded,
   frameworkInstanceIds,
 }: Omit<FindingTargetPickerProps, 'kind'> & { kind: Exclude<TargetKind, 'area'> }) {
-  const [showAllTasks, setShowAllTasks] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   const hasOverride = endpointOverrides !== undefined && kind in endpointOverrides;
-  // Overridden endpoints list another org's data, which the current org's
-  // framework instances can't filter.
-  const isFrameworkScoped = kind === 'task' && !hasOverride;
+  // Overrides mean the sheet targets another org, whose data the current org's
+  // framework instances can't filter — even for kinds left on their default.
+  const isFrameworkScoped =
+    endpointOverrides === undefined && isFrameworkScopedKind(kind);
 
   const endpoint = useMemo(() => {
     // An explicit override (including `null`) wins over the default. `null`
     // means "no admin endpoint exists for this kind", so skip fetching.
     if (hasOverride) return endpointOverrides?.[kind] ?? null;
-    if (!isFrameworkScoped || showAllTasks) return endpointForKind(kind);
-    // Wait for the frameworks so the full task list doesn't flash first.
+    const baseEndpoint = endpointForKind(kind);
+    if (!isFrameworkScoped || showAll) return baseEndpoint;
+    // Wait for the frameworks so the full list doesn't flash first.
     if (!frameworksLoaded) return null;
-    if (frameworkInstanceIds.length === 0) return endpointForKind(kind);
+    if (frameworkInstanceIds.length === 0) return baseEndpoint;
     const params = new URLSearchParams({
       frameworkInstanceIds: frameworkInstanceIds.join(','),
     });
-    return `/v1/tasks?${params.toString()}`;
+    return `${baseEndpoint}?${params.toString()}`;
   }, [
     kind,
     hasOverride,
     endpointOverrides,
     isFrameworkScoped,
-    showAllTasks,
+    showAll,
     frameworksLoaded,
     frameworkInstanceIds,
   ]);
@@ -128,9 +142,9 @@ function EntityPicker({
     [kind, data],
   );
 
-  const handleShowAllTasksChange = (checked: boolean) => {
-    setShowAllTasks(checked);
-    // The selected task may not be in the narrowed list.
+  const handleShowAllChange = (checked: boolean) => {
+    setShowAll(checked);
+    // The selected item may not be in the narrowed list.
     if (!checked) onChange('');
   };
 
@@ -153,10 +167,10 @@ function EntityPicker({
         </SelectContent>
       </Select>
       {isFrameworkScoped && frameworkInstanceIds.length > 0 && (
-        // Tasks that aren't linked to a framework only show up in the full list.
+        // Items that aren't linked to a framework only show up in the full list.
         <label className="mt-1 flex min-h-10 cursor-pointer items-center gap-2 text-sm text-muted-foreground">
-          <Checkbox checked={showAllTasks} onCheckedChange={handleShowAllTasksChange} />
-          Show tasks from all frameworks
+          <Checkbox checked={showAll} onCheckedChange={handleShowAllChange} />
+          Show {FRAMEWORK_SCOPED_KINDS[kind]} from all frameworks
         </label>
       )}
     </div>

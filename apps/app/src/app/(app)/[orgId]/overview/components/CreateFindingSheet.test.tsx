@@ -136,6 +136,44 @@ describe('CreateFindingSheet', () => {
     expect(queryOption('SOC task')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['Policy', '/v1/policies', 'policies', { id: 'pol_1', name: 'SOC item' }],
+    [
+      'Document type',
+      '/v1/evidence-forms',
+      'document types',
+      { type: 'access-request', title: 'SOC item' },
+    ],
+  ])('narrows the %s picker by framework too', (kind, endpoint, noun, item) => {
+    const other = { id: 'other', type: 'meeting', name: 'Other item', title: 'Other item' };
+    responses[`${endpoint}?frameworkInstanceIds=frm_soc`] = list([item]);
+    responses[endpoint] = list([item, other]);
+    renderSheet();
+
+    fireEvent.click(option(kind));
+    expect(option('SOC item')).toBeInTheDocument();
+    expect(queryOption('Other item')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText(`Show ${noun} from all frameworks`));
+    expect(option('Other item')).toBeInTheDocument();
+  });
+
+  it('does not filter targets without framework links', () => {
+    responses['/v1/vendors'] = list([{ id: 'vnd_1', name: 'Vendor item' }]);
+    renderSheet();
+    fireEvent.click(option('Vendor'));
+    expect(option('Vendor item')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('leaves the shared document endpoint unfiltered on the platform admin surface', () => {
+    responses['/v1/evidence-forms'] = list([{ type: 'meeting', title: 'Meeting Minutes' }]);
+    renderSheet({ endpointOverrides: { task: ADMIN_TASKS } });
+    fireEvent.click(option('Document type'));
+    expect(option('Meeting Minutes')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
   it('starts on the framework passed by the findings list filter', () => {
     renderSheet({ defaultType: 'iso27001' });
     expect(option('ISO task')).toBeInTheDocument();

@@ -48,7 +48,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { FindingTargetPicker, type TargetKind } from './FindingTargetPicker';
+import {
+  FindingTargetPicker,
+  isFrameworkScopedKind,
+  type TargetKind,
+} from './FindingTargetPicker';
 
 const TARGET_OPTIONS: { value: TargetKind; label: string }[] = [
   { value: 'task', label: 'Task' },
@@ -144,13 +148,15 @@ export function CreateFindingSheet({
     },
   });
 
-  // Tasks are listed per framework, so a task picked under the previous
+  // Some targets are listed per framework, so one picked under the previous
   // framework may not belong to the new one.
   const handleFrameworkChange = useCallback(
     (type: FindingType) => {
       if (type === form.getValues('type')) return;
       form.setValue('type', type);
-      if (form.getValues('targetKind') === 'task') form.setValue('targetId', '');
+      if (isFrameworkScopedKind(form.getValues('targetKind'))) {
+        form.setValue('targetId', '');
+      }
     },
     [form],
   );
