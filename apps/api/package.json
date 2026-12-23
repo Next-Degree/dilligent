@@ -170,7 +170,7 @@
       "^.+\\.(t|j)sx?$": "ts-jest"
     },
     "transformIgnorePatterns": [
-      "node_modules/(?!(@maced/api-client|better-auth|archiver|is-stream|minimatch|brace-expansion|balanced-match|zip-stream|compress-commons|crc32-stream|ai|@ai-sdk/(?:gateway|provider|provider-utils|anthropic|groq|openai)|@standard-schema/spec|@workflow/serde|eventsource-parser|zod)/)"
+      "node_modules/(?!(@maced/api-client|better-auth|domutils|domhandler|dom-serializer|domelementtype|entities|archiver|is-stream|minimatch|brace-expansion|balanced-match|zip-stream|compress-commons|crc32-stream|ai|@ai-sdk/(?:gateway|provider|provider-utils|anthropic|groq|openai)|@standard-schema/spec|@workflow/serde|eventsource-parser|zod)/)"
     ],
     "collectCoverageFrom": [
       "**/*.(t|j)s"
