@@ -117,6 +117,7 @@ export function CreateFindingSheet({
 }: CreateFindingSheetProps) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showAllTargets, setShowAllTargets] = useState(false);
   const { hasPermission } = usePermissions();
   const canCreateFinding = hasPermission('finding', 'create');
 
@@ -250,6 +251,7 @@ export function CreateFindingSheet({
         toast.success('Finding created successfully');
         onOpenChange(false);
         form.reset();
+        setShowAllTargets(false);
         onSuccess?.();
       } catch (error) {
         toast.error(
@@ -321,6 +323,7 @@ export function CreateFindingSheet({
                 onValueChange={(value) => {
                   field.onChange(value as TargetKind);
                   form.setValue('targetId', '');
+                  setShowAllTargets(false);
                 }}
               >
                 <SelectTrigger>
@@ -346,6 +349,8 @@ export function CreateFindingSheet({
           endpointOverrides={endpointOverrides}
           frameworksLoaded={frameworksLoaded}
           frameworkInstanceIds={frameworkInstanceIds}
+          showAll={showAllTargets}
+          onShowAllChange={setShowAllTargets}
         />
 
         <FormField

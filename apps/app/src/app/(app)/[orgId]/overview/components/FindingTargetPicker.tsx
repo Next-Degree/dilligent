@@ -9,7 +9,7 @@ import {
   SelectItem,
   SelectTrigger,
 } from '@trycompai/design-system';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 export type TargetKind =
   | 'task'
@@ -52,6 +52,9 @@ interface FindingTargetPickerProps {
   frameworksLoaded: boolean;
   /** Instances of the finding's framework. Framework-linked targets are narrowed to these. */
   frameworkInstanceIds: string[];
+  /** Bypass the framework filter. Owned by the parent so it outlives this picker, like `value`. */
+  showAll: boolean;
+  onShowAllChange: (showAll: boolean) => void;
 }
 
 export function FindingTargetPicker({
@@ -61,6 +64,8 @@ export function FindingTargetPicker({
   endpointOverrides,
   frameworksLoaded,
   frameworkInstanceIds,
+  showAll,
+  onShowAllChange,
 }: FindingTargetPickerProps) {
   if (kind === 'area') {
     return (
@@ -87,13 +92,14 @@ export function FindingTargetPicker({
 
   return (
     <EntityPicker
-      key={kind}
       kind={kind}
       value={value}
       onChange={onChange}
       endpointOverrides={endpointOverrides}
       frameworksLoaded={frameworksLoaded}
       frameworkInstanceIds={frameworkInstanceIds}
+      showAll={showAll}
+      onShowAllChange={onShowAllChange}
     />
   );
 }
@@ -105,9 +111,9 @@ function EntityPicker({
   endpointOverrides,
   frameworksLoaded,
   frameworkInstanceIds,
+  showAll,
+  onShowAllChange,
 }: Omit<FindingTargetPickerProps, 'kind'> & { kind: Exclude<TargetKind, 'area'> }) {
-  const [showAll, setShowAll] = useState(false);
-
   const hasOverride = endpointOverrides !== undefined && kind in endpointOverrides;
   // Overrides mean the sheet targets another org, whose data the current org's
   // framework instances can't filter — even for kinds left on their default.
@@ -143,7 +149,7 @@ function EntityPicker({
   );
 
   const handleShowAllChange = (checked: boolean) => {
-    setShowAll(checked);
+    onShowAllChange(checked);
     // The selected item may not be in the narrowed list.
     if (!checked) onChange('');
   };

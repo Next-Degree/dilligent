@@ -197,6 +197,28 @@ describe('CreateFindingSheet', () => {
     );
   });
 
+  it('keeps an unlinked selection visible after closing and reopening', () => {
+    const props = { organizationId: 'org_1', onOpenChange: vi.fn() };
+    const { rerender } = render(<CreateFindingSheet {...props} open />);
+    fireEvent.click(screen.getByLabelText('Show tasks from all frameworks'));
+    fireEvent.click(option('Unlinked task'));
+
+    rerender(<CreateFindingSheet {...props} open={false} />);
+    rerender(<CreateFindingSheet {...props} open />);
+
+    expect(screen.getByRole('checkbox')).toBeChecked();
+    expect(
+      screen.getAllByTestId('trigger').some((t) => t.textContent === 'Unlinked task'),
+    ).toBe(true);
+  });
+
+  it('narrows again when switching to another target kind', () => {
+    renderSheet();
+    fireEvent.click(screen.getByLabelText('Show tasks from all frameworks'));
+    fireEvent.click(option('Policy'));
+    expect(screen.getByRole('checkbox')).not.toBeChecked();
+  });
+
   it('does not submit a task picked under a previous framework', async () => {
     const { toast } = await import('sonner');
     renderSheet();
