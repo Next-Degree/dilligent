@@ -1,7 +1,7 @@
 /**
- * Magic link emails must point at the app's confirmation page, never at the
- * API's one-time verify endpoint. Email scanners open links before users do,
- * and a GET on verify uses up the token.
+ * Magic link emails must point at the API's confirmation page, never at the
+ * one-time verify endpoint. Email scanners open links before users do, and a
+ * GET on verify uses up the token.
  */
 
 const mockMagicLink = jest.fn((options: unknown) => ({
@@ -62,11 +62,12 @@ import {
   MAGIC_LINK_CONFIRM_PATH,
   buildMagicLinkConfirmUrl,
   getAppUrl,
+  pickMagicLinkParams,
 } from './magic-link-confirm-url';
 
-const APP_URL = 'https://app.example.com';
+const API_ORIGIN = 'https://api.example.com';
 const VERIFY_URL =
-  'https://api.example.com/api/auth/magic-link/verify' +
+  `${API_ORIGIN}/api/auth/magic-link/verify` +
   '?token=tok_123' +
   '&callbackURL=https%3A%2F%2Fapp.example.com%2Finvite%2Finv_1' +
   '&errorCallbackURL=https%3A%2F%2Fapp.example.com%2Fauth%3FinviteCode%3Dinv_1';
@@ -86,28 +87,29 @@ function getSendMagicLink(): SendMagicLink {
   return (data) => Promise.resolve(send(data));
 }
 
-afterAll(() => {
-  if (originalSecret === undefined) {
-    delete process.env.SECRET_KEY;
+function restoreEnv(name: string, value: string | undefined): void {
+  if (value === undefined) {
+    delete process.env[name];
     return;
   }
-  process.env.SECRET_KEY = originalSecret;
+  process.env[name] = value;
+}
+
+afterAll(() => {
+  restoreEnv('SECRET_KEY', originalSecret);
 });
 
 describe('buildMagicLinkConfirmUrl', () => {
-  it('points at the app confirmation page, not the API verify endpoint', () => {
-    const url = new URL(
-      buildMagicLinkConfirmUrl({ verifyUrl: VERIFY_URL, appUrl: APP_URL }),
-    );
+  it('points at the confirmation page on the API that issued the token', () => {
+    const url = new URL(buildMagicLinkConfirmUrl({ verifyUrl: VERIFY_URL }));
 
-    expect(url.origin).toBe(APP_URL);
+    expect(url.origin).toBe(API_ORIGIN);
+    expect(url.pathname).toBe('/v1/auth/magic-link');
     expect(url.pathname).toBe(MAGIC_LINK_CONFIRM_PATH);
   });
 
   it('forwards the token and callback URLs unchanged', () => {
-    const url = new URL(
-      buildMagicLinkConfirmUrl({ verifyUrl: VERIFY_URL, appUrl: APP_URL }),
-    );
+    const url = new URL(buildMagicLinkConfirmUrl({ verifyUrl: VERIFY_URL }));
 
     expect(url.searchParams.get('token')).toBe('tok_123');
     expect(url.searchParams.get('callbackURL')).toBe(
@@ -123,7 +125,6 @@ describe('buildMagicLinkConfirmUrl', () => {
     const url = new URL(
       buildMagicLinkConfirmUrl({
         verifyUrl: `${VERIFY_URL}&utm_source=x&redirect=https%3A%2F%2Fevil.example`,
-        appUrl: APP_URL,
       }),
     );
 
@@ -131,69 +132,72 @@ describe('buildMagicLinkConfirmUrl', () => {
     expect(url.searchParams.has('redirect')).toBe(false);
   });
 
-  it('ignores any path on the app URL', () => {
-    const url = new URL(
-      buildMagicLinkConfirmUrl({
-        verifyUrl: VERIFY_URL,
-        appUrl: `${APP_URL}/some/path`,
-      }),
-    );
-
-    expect(url.pathname).toBe(MAGIC_LINK_CONFIRM_PATH);
-  });
-
   it('throws when the verify URL has no token', () => {
     expect(() =>
       buildMagicLinkConfirmUrl({
-        verifyUrl: 'https://api.example.com/api/auth/magic-link/verify',
-        appUrl: APP_URL,
+        verifyUrl: `${API_ORIGIN}/api/auth/magic-link/verify`,
       }),
     ).toThrow('no token');
   });
 });
 
+describe('pickMagicLinkParams', () => {
+  it('keeps only non-empty string values of the forwarded params', () => {
+    expect(
+      pickMagicLinkParams({
+        token: 'tok_123',
+        callbackURL: '',
+        errorCallbackURL: ['a', 'b'],
+        newUserCallbackURL: { nested: 'x' },
+        redirect: 'https://evil.example',
+      }),
+    ).toEqual({ token: 'tok_123' });
+  });
+});
+
 describe('getAppUrl', () => {
   const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  const originalAuthUrl = process.env.BETTER_AUTH_URL;
 
   afterEach(() => {
-    if (originalAppUrl === undefined) {
-      delete process.env.NEXT_PUBLIC_APP_URL;
-      return;
-    }
-    process.env.NEXT_PUBLIC_APP_URL = originalAppUrl;
+    restoreEnv('NEXT_PUBLIC_APP_URL', originalAppUrl);
+    restoreEnv('BETTER_AUTH_URL', originalAuthUrl);
   });
 
-  it('uses NEXT_PUBLIC_APP_URL when set', () => {
-    process.env.NEXT_PUBLIC_APP_URL = APP_URL;
+  it('uses NEXT_PUBLIC_APP_URL first', () => {
+    process.env.NEXT_PUBLIC_APP_URL = 'https://app.example.com';
+    process.env.BETTER_AUTH_URL = 'https://auth.example.com';
 
-    expect(getAppUrl()).toBe(APP_URL);
+    expect(getAppUrl()).toBe('https://app.example.com');
+  });
+
+  it('falls back to BETTER_AUTH_URL, then the production app', () => {
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    process.env.BETTER_AUTH_URL = 'https://auth.example.com';
+    expect(getAppUrl()).toBe('https://auth.example.com');
+
+    delete process.env.BETTER_AUTH_URL;
+    expect(getAppUrl()).toBe('https://app.withpickle.dev');
   });
 });
 
 describe('sendMagicLink', () => {
-  const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL;
-
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_APP_URL = APP_URL;
     mockMagicLinkEmail.mockClear();
     mockTriggerEmail.mockClear();
   });
 
-  afterAll(() => {
-    if (originalAppUrl === undefined) {
-      delete process.env.NEXT_PUBLIC_APP_URL;
-      return;
-    }
-    process.env.NEXT_PUBLIC_APP_URL = originalAppUrl;
-  });
-
-  it('emails the confirmation page URL instead of the verify URL', async () => {
+  it('emails the API confirmation page with the token', async () => {
     await getSendMagicLink()({ email: 'user@example.com', url: VERIFY_URL });
 
-    expect(mockMagicLinkEmail).toHaveBeenCalledWith({
-      email: 'user@example.com',
-      url: buildMagicLinkConfirmUrl({ verifyUrl: VERIFY_URL, appUrl: APP_URL }),
-    });
+    const props: unknown = mockMagicLinkEmail.mock.calls[0]?.[0];
+    if (!isRecord(props)) throw new Error('MagicLinkEmail was not rendered');
+    expect(props.email).toBe('user@example.com');
+    const url = new URL(String(props.url));
+    expect(`${url.origin}${url.pathname}`).toBe(
+      `${API_ORIGIN}/v1/auth/magic-link`,
+    );
+    expect(url.searchParams.get('token')).toBe('tok_123');
     expect(mockTriggerEmail).toHaveBeenCalledWith(
       expect.objectContaining({ to: 'user@example.com' }),
     );
@@ -203,8 +207,7 @@ describe('sendMagicLink', () => {
     await getSendMagicLink()({ email: 'user@example.com', url: VERIFY_URL });
 
     const props: unknown = mockMagicLinkEmail.mock.calls[0]?.[0];
-    expect(isRecord(props)).toBe(true);
-    if (!isRecord(props)) return;
+    if (!isRecord(props)) throw new Error('MagicLinkEmail was not rendered');
     expect(String(props.url)).not.toContain('/magic-link/verify');
   });
 });

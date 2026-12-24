@@ -1,22 +1,48 @@
 import { NextRequest } from 'next/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { proxy } from './proxy';
 
-function request(path: string): NextRequest {
-  return new NextRequest(new URL(path, 'https://app.example.com'));
+function request(path: string, cookie?: string): NextRequest {
+  const headers = cookie ? { cookie } : undefined;
+  return new NextRequest(new URL(path, 'https://app.example.com'), { headers });
 }
 
 function redirectLocation(response: Response): string | null {
   return response.headers.get('location');
 }
 
-describe('proxy auth gating', () => {
-  it('lets a signed-out user open the magic link confirmation page', async () => {
-    const response = await proxy(request('/auth/magic-link?token=tok_123'));
-
-    expect(redirectLocation(response)).toBeNull();
+describe('proxy magic link redirect', () => {
+  beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'https://api.example.com');
   });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('sends old magic links to the API confirmation page with the same params', async () => {
+    const response = await proxy(
+      request('/auth/magic-link?token=tok_123&callbackURL=https%3A%2F%2Fapp.example.com%2F'),
+    );
+
+    const location = new URL(redirectLocation(response) ?? '');
+    expect(`${location.origin}${location.pathname}`).toBe(
+      'https://api.example.com/v1/auth/magic-link',
+    );
+    expect(location.searchParams.get('token')).toBe('tok_123');
+    expect(location.searchParams.get('callbackURL')).toBe('https://app.example.com/');
+  });
+
+  it('redirects signed-in users too, so the app never renders the token', async () => {
+    const response = await proxy(
+      request('/auth/magic-link?token=tok_123', 'local.session_token=abc'),
+    );
+
+    expect(redirectLocation(response)).toContain('https://api.example.com/v1/auth/magic-link');
+  });
+});
+
+describe('proxy auth gating', () => {
   it('still sends a signed-out user on other /auth routes to the sign-in page', async () => {
     const response = await proxy(request('/auth/magic-link-other'));
 
