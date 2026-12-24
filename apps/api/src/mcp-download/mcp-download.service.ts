@@ -23,7 +23,7 @@ const ASSET_BY_TARGET: Record<string, string> = {
 // past the first page. We page through newest-first and stop at the first MCP
 // release (which, because the list is newest-first, is the latest one).
 const GITHUB_RELEASES_URL =
-  'https://api.github.com/repos/trycompai/comp/releases';
+  'https://api.github.com/repos/Next-Degree/dilligent/releases';
 const RELEASES_PER_PAGE = 100;
 // Bounds the work (and the GitHub API budget) while covering many months of
 // product-release velocity, so a slow MCP release cadence can't make downloads
@@ -144,7 +144,7 @@ export class McpDownloadService {
       signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
       headers: {
         // GitHub rejects API requests without a User-Agent.
-        'User-Agent': 'comp-ai-mcp-download',
+        'User-Agent': 'dilligent-mcp-download',
         Accept: 'application/vnd.github+json',
         // Optional: lifts the rate limit to 5000/hr if a token is configured.
         ...(process.env.GITHUB_TOKEN && {

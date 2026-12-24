@@ -51,14 +51,14 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@trycompai/mcp-server MCP</title>
-    <meta name="description" content="Install @trycompai/mcp-server MCP server.">
+    <title>@next-degree/dilligent-mcp-server MCP</title>
+    <meta name="description" content="Install @next-degree/dilligent-mcp-server MCP server.">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="@trycompai/mcp-server - MCP Server">
-    <meta property="og:description" content="Install @trycompai/mcp-server MCP server.">
+    <meta property="og:title" content="@next-degree/dilligent-mcp-server - MCP Server">
+    <meta property="og:description" content="Install @next-degree/dilligent-mcp-server MCP server.">
     <meta property="twitter:card" content="summary">
-    <meta property="twitter:title" content="@trycompai/mcp-server - MCP Server">
-    <meta property="twitter:description" content="Install @trycompai/mcp-server MCP server.">
+    <meta property="twitter:title" content="@next-degree/dilligent-mcp-server - MCP Server">
+    <meta property="twitter:description" content="Install @next-degree/dilligent-mcp-server MCP server.">
     <meta name="robots" content="index, follow">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -665,7 +665,7 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
                 </svg>
               </div>
               <div class="header-content">
-                <div class="mcp-name">@trycompai/mcp-server</div>
+                <div class="mcp-name">@next-degree/dilligent-mcp-server</div>
                 <div class="mcp-description">MCP Server</div>
               </div>
             </div>
@@ -681,7 +681,7 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
                   </svg>
                 </button>
                 <div class="popover-menu hidden" id="popover-menu">
-                  <a class="popover-button install-link" href="cursor://anysphere.cursor-deeplink/mcp/install?name=CompAi&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyJAdHJ5Y29tcGFpL21jcC1zZXJ2ZXIiLCJzdGFydCIsIi0tYXBpa2V5IiwiIl19">
+                  <a class="popover-button install-link" href="cursor://anysphere.cursor-deeplink/mcp/install?name=CompAi&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyJAbmV4dC1kZWdyZWUvZGlsbGlnZW50LW1jcC1zZXJ2ZXIiLCJzdGFydCIsIi0tYXBpa2V5IiwiIl19">
                     Cursor
                   </a>
                   <button class="popover-button" onclick="showModal('claude-code')">
@@ -690,7 +690,7 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
                   <button class="popover-button" onclick="showModal('claude-desktop')">
                     Claude Desktop
                   </button>
-                  <a class="popover-button install-link" href="vscode://ms-vscode.vscode-mcp/install?name=CompAi&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyJAdHJ5Y29tcGFpL21jcC1zZXJ2ZXIiLCJzdGFydCIsIi0tYXBpa2V5IiwiIl19">
+                  <a class="popover-button install-link" href="vscode://ms-vscode.vscode-mcp/install?name=CompAi&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyJAbmV4dC1kZWdyZWUvZGlsbGlnZW50LW1jcC1zZXJ2ZXIiLCJzdGFydCIsIi0tYXBpa2V5IiwiIl19">
                     VS Code
                   </a>
                   <button class="popover-button" onclick="showModal('gemini')">
@@ -713,7 +713,7 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
             </div>
           </header>
           <div class="install-targets">
-            <a tabindex="0" class="card install-target install-link" href="cursor://anysphere.cursor-deeplink/mcp/install?name=CompAi&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyJAdHJ5Y29tcGFpL21jcC1zZXJ2ZXIiLCJzdGFydCIsIi0tYXBpa2V5IiwiIl19">
+            <a tabindex="0" class="card install-target install-link" href="cursor://anysphere.cursor-deeplink/mcp/install?name=CompAi&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyJAbmV4dC1kZWdyZWUvZGlsbGlnZW50LW1jcC1zZXJ2ZXIiLCJzdGFydCIsIi0tYXBpa2V5IiwiIl19">
               <div class="target">
                 <img src="https://cursor.com/assets/images/logo.svg" alt="Cursor">
                 <span>Cursor</span>
@@ -735,7 +735,7 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
                 <span>Claude Desktop</span>
               </div>
             </div>
-            <a tabindex="0" class="card install-target install-link" href="vscode://ms-vscode.vscode-mcp/install?name=CompAi&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyJAdHJ5Y29tcGFpL21jcC1zZXJ2ZXIiLCJzdGFydCIsIi0tYXBpa2V5IiwiIl19">
+            <a tabindex="0" class="card install-target install-link" href="vscode://ms-vscode.vscode-mcp/install?name=CompAi&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyJAbmV4dC1kZWdyZWUvZGlsbGlnZW50LW1jcC1zZXJ2ZXIiLCJzdGFydCIsIi0tYXBpa2V5IiwiIl19">
               <div class="target">
                 <svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <mask id="mask0" mask-type="alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
@@ -914,7 +914,7 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
               <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
             </svg>
           </button>
-          <code class="code-snippet language-json" id="claude-cli-cmd">claude mcp add CompAi -- npx -y @trycompai/mcp-server start --apikey </code>
+          <code class="code-snippet language-json" id="claude-cli-cmd">claude mcp add CompAi -- npx -y @next-degree/dilligent-mcp-server start --apikey </code>
         </div>
       </div>
     </div>
@@ -930,7 +930,7 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
         <h1>Instructions</h1>
         <p>One-click installation for Claude Desktop users</p>
         <div class="instruction-item">
-          <a href="https://github.com/trycompai/comp/releases/download/v0.2.5/mcp-server.mcpb" download="mcp-server.mcpb" class="action-button header-action" style="display: inline-flex; margin-bottom: 16px;">
+          <a href="https://dilligent-api.withpickle.dev/mcp/download/claude-desktop" download="mcp-server.mcpb" class="action-button header-action" style="display: inline-flex; margin-bottom: 16px;">
             📥 Download MCP Bundle
           </a>
         </div>
@@ -965,7 +965,7 @@ http_headers = { "apikey" = "YOUR_APIKEY" }`;
               <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
             </svg>
           </button>
-          <code class="code-snippet language-json" id="gemini-config">gemini mcp add CompAi -- npx -y @trycompai/mcp-server start --apikey </code>
+          <code class="code-snippet language-json" id="gemini-config">gemini mcp add CompAi -- npx -y @next-degree/dilligent-mcp-server start --apikey </code>
         </div>
       </div>
     </div>

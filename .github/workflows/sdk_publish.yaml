@@ -4,7 +4,7 @@ name: Publish
 # WHY THIS PUBLISHES ON `main`:
 # Our convention is that `dev` = staging (database-migrations-dev.yml,
 # trigger-*-deploy-dev.yml, etc.) and `main` = production. npm publish is a
-# production action — every customer running `npx @trycompai/mcp-server` gets
+# production action — every customer running `npx @next-degree/dilligent-mcp-server` gets
 # the new version — so it belongs on main alongside the other *-main.yml workflows.
 #
 # Run sdk_generation.yaml from dev (its regen PRs target the branch it runs

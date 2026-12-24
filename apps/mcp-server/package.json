@@ -1,16 +1,16 @@
 {
-  "name": "@trycompai/mcp-server",
+  "name": "@next-degree/dilligent-mcp-server",
   "version": "0.2.5",
-  "author": "Comp AI",
+  "author": "Next Degree",
   "type": "module",
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/trycompai/comp.git",
+    "url": "https://github.com/Next-Degree/dilligent.git",
     "directory": "apps/mcp-server"
   },
   "bin": {
-    "@trycompai/mcp-server": "bin/mcp-server.js",
+    "@next-degree/dilligent-mcp-server": "bin/mcp-server.js",
     "mcp": "bin/mcp-server.js"
   },
   "scripts": {

@@ -15,7 +15,7 @@ export const ServerList = [
   /**
    * Production API Server
    */
-  "https://api.trycomp.ai",
+  "https://dilligent-api.withpickle.dev",
 ] as const;
 
 export type SDKOptions = {
@@ -68,5 +68,5 @@ export const SDK_METADATA = {
   sdkVersion: "0.2.5",
   genVersion: "2.918.4",
   userAgent:
-    "speakeasy-sdk/mcp-typescript 0.2.5 2.918.4 1.0 @trycompai/mcp-server",
+    "speakeasy-sdk/mcp-typescript 0.2.5 2.918.4 1.0 @next-degree/dilligent-mcp-server",
 } as const;

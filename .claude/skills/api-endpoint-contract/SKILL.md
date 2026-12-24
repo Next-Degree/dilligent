@@ -1,6 +1,6 @@
 ---
 name: api-endpoint-contract
-description: The contract every new or modified API endpoint must follow so it is correct for the public OpenAPI spec, the MCP server (npm @trycompai/mcp-server), the ValidationPipe, and the docs. Triggers on "new endpoint", "add API", "new DTO", "@Body", "@RequirePermission", "MCP tool", "edit controller in apps/api", "OpenAPI", or whenever editing controllers under apps/api/src/.
+description: The contract every new or modified API endpoint must follow so it is correct for the public OpenAPI spec, the MCP server (npm @next-degree/dilligent-mcp-server), the ValidationPipe, and the docs. Triggers on "new endpoint", "add API", "new DTO", "@Body", "@RequirePermission", "MCP tool", "edit controller in apps/api", "OpenAPI", or whenever editing controllers under apps/api/src/.
 ---
 
 # API Endpoint Contract (MCP-friendly NestJS endpoints)
@@ -8,7 +8,7 @@ description: The contract every new or modified API endpoint must follow so it i
 Every customer-facing endpoint in `apps/api/src/` ends up in three places:
 
 1. **The OpenAPI spec** (`packages/docs/openapi.json`) — regenerated on every dev boot, consumed by Speakeasy.
-2. **The MCP server** (`apps/mcp-server/`, published as `@trycompai/mcp-server` on npm) — generated daily from the OpenAPI spec.
+2. **The MCP server** (`apps/mcp-server/`, published as `@next-degree/dilligent-mcp-server` on npm) — generated daily from the OpenAPI spec.
 3. **The runtime ValidationPipe** — accepts/rejects request bodies based on class-validator metadata.
 
 If any one of these three is wrong, the endpoint either silently breaks for agents (Claude Desktop, Cursor, Codex, etc.) or fails validation at runtime. **Follow this contract on every body-accepting endpoint.**

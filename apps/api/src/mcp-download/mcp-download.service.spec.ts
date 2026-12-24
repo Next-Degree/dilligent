@@ -66,6 +66,18 @@ describe('McpDownloadService', () => {
     expect(url).toBe('https://gh/dl/v0.2.0/mcp-server.mcpb');
   });
 
+  it('looks up releases in our repository, not the upstream one', async () => {
+    mockReleasesOnce(releasesPayload());
+
+    await service.resolveDownloadUrl('claude-desktop');
+
+    // Upstream's bundles call upstream's API, so serving them would hand our
+    // customers' API keys to another company.
+    expect(String(fetchSpy.mock.calls[0][0])).toContain(
+      '/repos/Next-Degree/dilligent/releases?',
+    );
+  });
+
   it('maps each platform target to its stable asset', async () => {
     mockReleasesOnce(releasesPayload());
 

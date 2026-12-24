@@ -37,7 +37,7 @@ mcp-typescript:
     devDependencies: {}
     peerDependencies: {}
   advancedFlags: []
-  author: Comp AI
+  author: Next Degree
   baseErrorName: CompAiError
   cloudflareEnabled: false
   envVarPrefix: COMPAI
@@ -49,6 +49,6 @@ mcp-typescript:
   maxMethodParams: 0
   multipartArrayFormat: standard
   outputModelSuffix: output
-  packageName: '@trycompai/mcp-server'
+  packageName: '@next-degree/dilligent-mcp-server'
   responseFormat: flat
   validateResponse: false
