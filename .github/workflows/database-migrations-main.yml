@@ -14,7 +14,7 @@ jobs:
     # Never apply another branch's migrations to the production database
     if: github.ref == 'refs/heads/main'
     # Holds DATABASE_URL_PROD and only accepts runs from main. Do not move the secret back to repository level.
-    environment: production
+    environment: "dilligent-pickle-prod / production"
     runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - name: Checkout repository
