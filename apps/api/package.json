@@ -70,7 +70,7 @@
     "@maced/api-client": "^0.10.1",
     "@mendable/firecrawl-js": "^4.61.0",
     "@nestjs/common": "^11.2.14",
-    "@nestjs/config": "^4.0.4",
+    "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^11.2.14",
     "@nestjs/platform-express": "^11.2.14",
     "@nestjs/swagger": "^11.4.8",
