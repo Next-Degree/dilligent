@@ -57,6 +57,9 @@ jest.mock('@db', () => {
         findMany: jest.fn(),
         upsert: jest.fn(),
       },
+      frameworkControlDocumentTypeLink: {
+        findMany: jest.fn(),
+      },
     },
   };
 });
@@ -73,6 +76,9 @@ type MockDb = {
   evidenceFormSetting: {
     findMany: jest.Mock;
     upsert: jest.Mock;
+  };
+  frameworkControlDocumentTypeLink: {
+    findMany: jest.Mock;
   };
 };
 
@@ -774,6 +780,58 @@ describe('EvidenceFormsService', () => {
         }),
       ).rejects.toThrow();
       expect(mockedDb.evidenceSubmission.findMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listForms', () => {
+    const listTypes = async (linked: string[]) => {
+      mockedDb.frameworkControlDocumentTypeLink.findMany.mockResolvedValue(
+        linked.map((formType) => ({ formType })),
+      );
+      const forms = await service.listForms({
+        organizationId: 'org_123',
+        frameworkInstanceIds: ['frm_1'],
+      });
+      return forms.map((form) => form.type).sort();
+    };
+
+    it('returns every form without querying links when unfiltered', async () => {
+      const forms = await service.listForms({ organizationId: 'org_123' });
+
+      expect(forms.length).toBeGreaterThan(1);
+      expect(
+        mockedDb.frameworkControlDocumentTypeLink.findMany,
+      ).not.toHaveBeenCalled();
+    });
+
+    it('returns only linked forms, scoped to the organization', async () => {
+      expect(await listTypes(['access_request'])).toEqual(['access-request']);
+      expect(
+        mockedDb.frameworkControlDocumentTypeLink.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            frameworkInstanceId: { in: ['frm_1'] },
+            frameworkInstance: { organizationId: 'org_123' },
+          },
+        }),
+      );
+    });
+
+    it('expands the meeting umbrella to its sub-types', async () => {
+      expect(await listTypes(['meeting'])).toEqual([
+        'board-meeting',
+        'it-leadership-meeting',
+        'meeting',
+        'risk-committee-meeting',
+      ]);
+    });
+
+    it('includes the umbrella, but not siblings, for one meeting sub-type', async () => {
+      expect(await listTypes(['board_meeting'])).toEqual([
+        'board-meeting',
+        'meeting',
+      ]);
     });
   });
 });

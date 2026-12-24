@@ -36,6 +36,7 @@ import {
   buildTaskAssignmentFilter,
   hasTaskAccess,
 } from '../utils/assignment-filter';
+import { parseIdsParam } from '../utils/parse-ids-param';
 import {
   AttachmentResponseDto,
   TaskAttachmentListItemDto,
@@ -145,10 +146,18 @@ export class TasksController {
     required: false,
     description: 'Include controls and automations with runs',
   })
+  @ApiQuery({
+    name: 'frameworkInstanceIds',
+    required: false,
+    type: String,
+    description:
+      'Comma-separated framework instance IDs. Only returns tasks linked to at least one of them.',
+  })
   async getTasks(
     @OrganizationId() organizationId: string,
     @AuthContext() authContext: AuthContextType,
     @Query('includeRelations') includeRelations?: string,
+    @Query('frameworkInstanceIds') frameworkInstanceIds?: string | string[],
   ) {
     // Build assignment filter for restricted roles (employee/contractor)
     const assignmentFilter = buildTaskAssignmentFilter(
@@ -159,6 +168,7 @@ export class TasksController {
 
     return await this.tasksService.getTasks(organizationId, assignmentFilter, {
       includeRelations: includeRelations === 'true',
+      frameworkInstanceIds: parseIdsParam(frameworkInstanceIds),
     });
   }
 

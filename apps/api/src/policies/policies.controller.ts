@@ -75,6 +75,7 @@ import {
   SubmitForApprovalDto,
   UpdateVersionContentDto,
 } from './dto/version.dto';
+import { parseIdsParam } from '../utils/parse-ids-param';
 import { PoliciesService } from './policies.service';
 import { GET_ALL_POLICIES_RESPONSES } from './schemas/get-all-policies.responses';
 import { GET_POLICY_BY_ID_RESPONSES } from './schemas/get-policy-by-id.responses';
@@ -107,22 +108,6 @@ import {
   publishedPdfUrl,
   publishedPolicyFields,
 } from './published-policy-fields';
-
-function parsePolicyIdsParam(
-  raw: string | string[] | undefined,
-): string[] | undefined {
-  if (!raw) return undefined;
-  const values = Array.isArray(raw) ? raw : [raw];
-  const ids = Array.from(
-    new Set(
-      values
-        .flatMap((value) => value.split(','))
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0),
-    ),
-  );
-  return ids.length > 0 ? ids : undefined;
-}
 
 @ApiTags('Policies')
 @ApiExtraModels(PolicyResponseDto)
@@ -158,6 +143,13 @@ export class PoliciesController {
     description:
       'When true, includes user-archived and framework-sync-archived policies in the response. Defaults to false.',
   })
+  @ApiQuery({
+    name: 'frameworkInstanceIds',
+    required: false,
+    type: String,
+    description:
+      'Comma-separated framework instance IDs. Only returns policies linked to at least one of them.',
+  })
   @ApiExtension('x-speakeasy-mcp', { name: 'list-policies' })
   @ApiResponse(GET_ALL_POLICIES_RESPONSES[200])
   @ApiResponse(GET_ALL_POLICIES_RESPONSES[401])
@@ -166,6 +158,7 @@ export class PoliciesController {
     @AuthContext() authContext: AuthContextType,
     @Query('excludeContent') excludeContent?: string,
     @Query('includeArchived') includeArchived?: string,
+    @Query('frameworkInstanceIds') frameworkInstanceIds?: string | string[],
     @PolicyReadIds() readablePolicyIds?: string[],
   ) {
     const policies = await this.policiesService.findAll({
@@ -173,6 +166,7 @@ export class PoliciesController {
       excludeContent: excludeContent === 'true',
       includeArchived: includeArchived === 'true',
       readablePolicyIds,
+      frameworkInstanceIds: parseIdsParam(frameworkInstanceIds),
     });
 
     return {
@@ -241,7 +235,7 @@ export class PoliciesController {
     @Query('policyIds') policyIdsParam?: string | string[],
     @PolicyReadIds() readablePolicyIds?: string[],
   ) {
-    const policyIds = parsePolicyIdsParam(policyIdsParam);
+    const policyIds = parseIdsParam(policyIdsParam);
 
     const result = await this.policiesService.downloadAllPoliciesPdf(
       organizationId,

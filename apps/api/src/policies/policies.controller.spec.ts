@@ -238,6 +238,25 @@ describe('PoliciesController', () => {
       });
     });
 
+    it('should parse frameworkInstanceIds into a list', async () => {
+      mockPoliciesService.findAll.mockResolvedValue([]);
+
+      await controller.getAllPolicies(
+        orgId,
+        mockAuthContext,
+        undefined,
+        undefined,
+        'frm_1,frm_2',
+      );
+
+      expect(policiesService.findAll).toHaveBeenCalledWith({
+        organizationId: orgId,
+        excludeContent: false,
+        includeArchived: false,
+        frameworkInstanceIds: ['frm_1', 'frm_2'],
+      });
+    });
+
     it('should omit authenticatedUser when userId is not present', async () => {
       const noUserContext: AuthContext = {
         ...mockAuthContext,

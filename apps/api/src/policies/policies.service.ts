@@ -89,21 +89,25 @@ export class PoliciesService {
     excludeContent,
     includeArchived,
     readablePolicyIds,
+    frameworkInstanceIds,
   }: {
     organizationId: string;
     excludeContent?: boolean;
     includeArchived?: boolean;
     readablePolicyIds?: string[];
+    frameworkInstanceIds?: string[];
   }) {
     try {
       const policies = await db.policy.findMany({
         where: {
-          ...(includeArchived
-            ? { organizationId }
-            : { organizationId, isArchived: false, archivedAt: null }),
-          ...(readablePolicyIds === undefined
-            ? {}
-            : { id: { in: readablePolicyIds } }),
+          organizationId,
+          ...(!includeArchived && { isArchived: false, archivedAt: null }),
+          ...(readablePolicyIds && { id: { in: readablePolicyIds } }),
+          ...(frameworkInstanceIds && {
+            frameworkControlLinks: {
+              some: { frameworkInstanceId: { in: frameworkInstanceIds } },
+            },
+          }),
         },
         select: {
           id: true,

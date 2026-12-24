@@ -12036,6 +12036,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "frameworkInstanceIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated framework instance IDs. Only returns policies linked to at least one of them.",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -15199,6 +15208,15 @@
             "required": false,
             "in": "query",
             "description": "Include controls and automations with runs",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "frameworkInstanceIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated framework instance IDs. Only returns tasks linked to at least one of them.",
             "schema": {
               "type": "string"
             }
@@ -25986,6 +26004,15 @@
             "in": "header",
             "description": "Organization ID (required for session auth, optional for API key auth)",
             "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "frameworkInstanceIds",
+            "required": false,
+            "in": "query",
+            "description": "Comma-separated framework instance IDs. Only returns forms linked to at least one of them.",
             "schema": {
               "type": "string"
             }

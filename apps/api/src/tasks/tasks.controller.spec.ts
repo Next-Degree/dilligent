@@ -133,6 +133,18 @@ describe('TasksController', () => {
       );
     });
 
+    it('should parse frameworkInstanceIds into a list', async () => {
+      mockTasksService.getTasks.mockResolvedValue([]);
+
+      await controller.getTasks(orgId, authContext, undefined, 'frm_1,frm_2');
+
+      expect(mockTasksService.getTasks).toHaveBeenCalledWith(
+        orgId,
+        {},
+        { includeRelations: false, frameworkInstanceIds: ['frm_1', 'frm_2'] },
+      );
+    });
+
     it('should apply assignment filter for employee role', async () => {
       const employeeAuth: AuthContext = {
         ...authContext,
