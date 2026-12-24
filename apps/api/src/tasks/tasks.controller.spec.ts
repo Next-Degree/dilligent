@@ -64,6 +64,7 @@ describe('TasksController', () => {
 
   const mockAttachmentsService = {
     getAttachments: jest.fn(),
+    getAttachmentMetadata: jest.fn(),
     uploadAttachment: jest.fn(),
     getAttachmentDownloadUrl: jest.fn(),
     deleteAttachment: jest.fn(),
@@ -936,12 +937,22 @@ describe('TasksController', () => {
   // ==================== TASK ATTACHMENTS ====================
 
   describe('getTaskAttachments', () => {
-    it('should verify access and return attachments', async () => {
+    const keyWith = (...scopes: string[]) =>
+      ({
+        organizationId: orgId,
+        isApiKey: true,
+        apiKeyScopes: scopes,
+      }) as unknown as AuthContext;
+
+    it('returns signed URLs to callers with evidence:read', async () => {
       const mockAttachments = [{ id: 'att_1', name: 'file.pdf' }];
       mockTasksService.verifyTaskAccess.mockResolvedValue(undefined);
       mockAttachmentsService.getAttachments.mockResolvedValue(mockAttachments);
 
-      const result = await controller.getTaskAttachments(orgId, 'tsk_1');
+      const result = await controller.getTaskAttachments(
+        keyWith('task:read', 'evidence:read'),
+        'tsk_1',
+      );
 
       expect(mockTasksService.verifyTaskAccess).toHaveBeenCalledWith(
         orgId,
@@ -953,6 +964,21 @@ describe('TasksController', () => {
         'task',
       );
       expect(result).toEqual(mockAttachments);
+    });
+
+    it('returns metadata without downloadUrl to task:read-only callers', async () => {
+      const metadata = [{ id: 'att_1', name: 'file.pdf' }];
+      mockTasksService.verifyTaskAccess.mockResolvedValue(undefined);
+      mockAttachmentsService.getAttachmentMetadata.mockResolvedValue(metadata);
+
+      const result = await controller.getTaskAttachments(
+        keyWith('task:read'),
+        'tsk_1',
+      );
+
+      expect(mockAttachmentsService.getAttachments).not.toHaveBeenCalled();
+      expect(result).toEqual(metadata);
+      expect(result[0]).not.toHaveProperty('downloadUrl');
     });
   });
 
@@ -1056,7 +1082,10 @@ describe('TasksController', () => {
       );
       expect(
         mockAttachmentsService.getAttachmentDownloadUrl,
-      ).toHaveBeenCalledWith(orgId, 'att_1');
+      ).toHaveBeenCalledWith(orgId, 'att_1', {
+        entityType: 'task',
+        entityId: 'tsk_1',
+      });
       expect(result).toEqual(downloadResult);
     });
   });
@@ -1083,10 +1112,12 @@ describe('TasksController', () => {
       expect(mockAttachmentsService.getAttachmentById).toHaveBeenCalledWith(
         orgId,
         'att_1',
+        { entityType: 'task', entityId: 'tsk_1' },
       );
       expect(mockAttachmentsService.deleteAttachment).toHaveBeenCalledWith(
         orgId,
         'att_1',
+        { entityType: 'task', entityId: 'tsk_1' },
       );
       expect(result).toEqual({
         success: true,

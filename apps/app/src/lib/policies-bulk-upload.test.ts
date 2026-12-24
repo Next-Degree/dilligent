@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { type Mock, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  bulkUploadFileKey,
-  bulkUploadPoliciesViaApi,
   type ApiPost,
   type ReadFileAsBase64,
+  bulkUploadFileKey,
+  bulkUploadPoliciesViaApi,
 } from './policies-bulk-upload';
 
 /** Build a real File so name/size/type behave like the browser. */

@@ -6,6 +6,7 @@ import { resolveRolePermissions } from '../../auth/app-access';
 import { resolveServiceByName } from '../../auth/service-token.config';
 import type { AuthContext } from '../../auth/types';
 import { parseRoles } from './parse-roles';
+import type { MemberActor } from './role-authorization';
 
 export type Permissions = Record<string, string[]>;
 
@@ -81,6 +82,14 @@ function withFullAccessKeyGrants(scoped: Permissions): Permissions {
   };
 }
 
+function apiKeyAuthority(scopes: string[] | undefined): CallerAuthority {
+  return {
+    permissions: withFullAccessKeyGrants(permissionsFromScopes(scopes ?? [])),
+    roles: [],
+    isApiKey: true,
+  };
+}
+
 /** Resolve an active session member's own roles and permissions. */
 export async function resolveSessionCaller({
   organizationId,
@@ -106,6 +115,30 @@ export async function resolveSessionCaller({
 }
 
 /**
+ * Resolve the authority of a `MemberActor`: from the key's scopes for API keys,
+ * from the active member row for sessions (never from the request body), and
+ * from the auth context's roles for anything else.
+ */
+export async function resolveActorAuthority({
+  organizationId,
+  actor,
+}: {
+  organizationId: string;
+  actor?: MemberActor;
+}): Promise<CallerAuthority> {
+  if (actor?.isApiKey) return apiKeyAuthority(actor.apiKeyScopes);
+  if (actor?.userId) {
+    return resolveSessionCaller({ organizationId, userId: actor.userId });
+  }
+  const roles = parseRoles((actor?.roles ?? []).join(','));
+  return {
+    permissions: await resolveRolePermissions(organizationId, roles),
+    roles,
+    isApiKey: false,
+  };
+}
+
+/**
  * Resolve what the caller may assign. Throws 403 for callers who are not
  * authenticated for this organization.
  */
@@ -122,12 +155,7 @@ export async function resolveCallerAuthority({
     );
   }
   if (authContext.authType === 'api-key' && authContext.isApiKey) {
-    const scoped = permissionsFromScopes(authContext.apiKeyScopes ?? []);
-    return {
-      permissions: withFullAccessKeyGrants(scoped),
-      roles: [],
-      isApiKey: true,
-    };
+    return apiKeyAuthority(authContext.apiKeyScopes);
   }
   if (authContext.authType === 'service' && authContext.isServiceToken) {
     const service = resolveServiceByName(authContext.serviceName);

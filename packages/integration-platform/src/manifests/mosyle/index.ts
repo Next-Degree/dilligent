@@ -10,6 +10,7 @@
  * integration relies on and probes for version differences.
  */
 
+import { logoDevUrl } from '../../logo';
 import type { IntegrationManifest } from '../../types';
 import { deviceListCheck, secureDevicesCheck } from './checks';
 import { runDeviceSync } from './device-sync';
@@ -20,7 +21,9 @@ export const mosyleManifest: IntegrationManifest = {
   description:
     'Apple Mobile Device Management (MDM) for iPads, iPhones, Macs, and Apple TVs. Syncs managed Macs into your device inventory.',
   category: 'Security',
-  logoUrl: 'https://img.logo.dev/mosyle.com?token=pk_AZatYxV5QDSfWpRDaBxzRQ',
+  get logoUrl() {
+    return logoDevUrl({ domain: 'mosyle.com' });
+  },
   docsUrl: 'https://docs.trycomp.ai/integrations/mosyle',
 
   // Mosyle runs two products on two hosts (businessapi/managerapi), so every

@@ -18,6 +18,7 @@
  * API documentation: https://trigger.dev/docs/management/overview
  */
 
+import { logoDevUrl } from '../../logo';
 import type { IntegrationManifest } from '../../types';
 import {
   adminAccessCheck,
@@ -36,7 +37,9 @@ export const triggerDevManifest: IntegrationManifest = {
   description:
     'Review Trigger.dev member access, admin privileges, environment separation and production availability',
   category: 'Development',
-  logoUrl: 'https://img.logo.dev/trigger.dev?token=pk_AZatYxV5QDSfWpRDaBxzRQ',
+  get logoUrl() {
+    return logoDevUrl({ domain: 'trigger.dev' });
+  },
   docsUrl: 'https://trigger.dev/docs/management/overview',
   isActive: true,
 

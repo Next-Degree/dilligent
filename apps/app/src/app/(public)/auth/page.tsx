@@ -2,6 +2,7 @@ import { LoginForm } from '@/components/login-form';
 import { env } from '@/env.mjs';
 import { auth } from '@/utils/auth';
 import { getSafeRedirectPath } from '@/utils/auth-callback';
+import { buildOAuthResumePath, getSearchParam, type SearchParams } from '@/utils/oauth-query';
 import {
   Card,
   CardContent,
@@ -21,16 +22,17 @@ export const metadata: Metadata = {
   title: 'Login | Dilligent',
 };
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ inviteCode?: string; redirectTo?: string; error?: string }>;
-}) {
+export default async function Page({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const session = await auth.api.getSession({
     headers: await headers(),
   });
-  const { inviteCode, redirectTo, error } = await searchParams;
-  const safeRedirectTo = getSafeRedirectPath(redirectTo);
+  const params = await searchParams;
+  const inviteCode = getSearchParam(params, 'inviteCode');
+  const safeRedirectTo = getSafeRedirectPath(getSearchParam(params, 'redirectTo'));
+  const error = getSearchParam(params, 'error');
+  // The hosted-MCP OAuth flow sends the user here with the signed authorization
+  // query. Replaying it after sign-in resumes the pending authorization.
+  const oauthResumePath = buildOAuthResumePath(params) ?? undefined;
 
   const orgId = session?.session?.activeOrganizationId;
 
@@ -67,6 +69,7 @@ export default async function Page({
             <LoginForm
               inviteCode={inviteCode}
               redirectTo={safeRedirectTo}
+              oauthResumePath={oauthResumePath}
               showGoogle={showGoogle}
               showGithub={showGithub}
               showMicrosoft={showMicrosoft}

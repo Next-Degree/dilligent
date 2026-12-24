@@ -62,6 +62,8 @@
     "@aws-sdk/client-wafv2": "^3.1195.0",
     "@aws-sdk/lib-storage": "3.1195.0",
     "@aws-sdk/s3-request-presigner": "^3.1195.0",
+    "@better-auth/mcp": "~1.7.31",
+    "@better-auth/oauth-provider": "~1.7.31",
     "@browserbasehq/sdk": "2.31.0",
     "@browserbasehq/stagehand": "^3.7.5",
     "@inference/tracing": "^0.1.12",
@@ -168,7 +170,7 @@
       "^.+\\.(t|j)sx?$": "ts-jest"
     },
     "transformIgnorePatterns": [
-      "node_modules/(?!(@maced/api-client|better-auth|archiver|is-stream|minimatch|brace-expansion|balanced-match|zip-stream|compress-commons|crc32-stream|ai|@ai-sdk/(?:gateway|provider|provider-utils|anthropic|groq|openai)|@standard-schema/spec|@workflow/serde|eventsource-parser|zod)/)"
+      "node_modules/(?!(@maced/api-client|better-auth|domutils|domhandler|dom-serializer|domelementtype|entities|archiver|is-stream|minimatch|brace-expansion|balanced-match|zip-stream|compress-commons|crc32-stream|ai|@ai-sdk/(?:gateway|provider|provider-utils|anthropic|groq|openai)|@standard-schema/spec|@workflow/serde|eventsource-parser|zod)/)"
     ],
     "collectCoverageFrom": [
       "**/*.(t|j)s"
@@ -186,7 +188,8 @@
       "^@trycompai/db$": "@prisma/client",
       "^@trycompai/email$": "<rootDir>/../../../packages/email/index.ts",
       "^@trycompai/integration-platform$": "<rootDir>/../../../packages/integration-platform/src/index.ts",
-      "^@trycompai/utils/(.*)$": "<rootDir>/../../../packages/utils/src/$1"
+      "^@trycompai/utils/(.*)$": "<rootDir>/../../../packages/utils/src/$1",
+      "^@better-auth/oauth-provider$": "<rootDir>/../test/__mocks__/better-auth-oauth-provider.ts"
     }
   },
   "license": "UNLICENSED",

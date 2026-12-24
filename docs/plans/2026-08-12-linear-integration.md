@@ -215,7 +215,7 @@ It also makes the DSL reviewable in PRs, which is the main thing DB-only definit
 ### `integrations-definitions/linear.json` (draft)
 
 `logoUrl` is required by `DynamicIntegrationDefinitionSchema` and follows the house pattern
-(`https://img.logo.dev/<domain>?token=pk_AZatYxV5QDSfWpRDaBxzRQ`, already used by all 9 code manifests).
+(`https://img.logo.dev/<domain>?token=<logo.dev key>`, already used by all 9 code manifests).
 
 ```jsonc
 {
@@ -223,7 +223,7 @@ It also makes the DSL reviewable in PRs, which is the main thing DB-only definit
   "name": "Linear",
   "description": "Linear project and issue tracking for software teams",
   "category": "Development",
-  "logoUrl": "https://img.logo.dev/linear.app?token=pk_AZatYxV5QDSfWpRDaBxzRQ",
+  "logoUrl": "https://img.logo.dev/linear.app?token=<logo.dev key>",
   "docsUrl": "https://developers.linear.app/docs",
   "baseUrl": "https://api.linear.app",
   "defaultHeaders": { "Content-Type": "application/json" },

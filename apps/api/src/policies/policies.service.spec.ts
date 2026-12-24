@@ -186,6 +186,24 @@ describe('PoliciesService', () => {
       });
     });
 
+    it('applies the framework filter on top of the readable policy limit', async () => {
+      await service.findAll({
+        organizationId: orgId,
+        readablePolicyIds: [],
+        frameworkInstanceIds: ['frm_1'],
+      });
+
+      expect(db.policy.findMany.mock.calls[0][0].where).toEqual(
+        expect.objectContaining({
+          organizationId: orgId,
+          id: { in: [] },
+          frameworkControlLinks: {
+            some: { frameworkInstanceId: { in: ['frm_1'] } },
+          },
+        }),
+      );
+    });
+
     it('scopes results to the organization regardless of excludeContent', async () => {
       await service.findAll({ organizationId: orgId, excludeContent: true });
 
@@ -266,6 +284,29 @@ describe('PoliciesService', () => {
 
       const updateArg = db.policy.update.mock.calls[0][0];
       expect(updateArg.data.signedBy).toBeUndefined();
+    });
+
+    it('never persists a caller-supplied signedBy on update', async () => {
+      const orgId = 'org_abc';
+      const existing = { id: 'pol_1', organizationId: orgId, status: 'published', signedBy: ['mem_a'] };
+
+      db.$transaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) => {
+        const tx = { policy: { findFirst: db.policy.findFirst, update: db.policy.update } };
+        return callback(tx);
+      });
+      db.policy.findFirst.mockResolvedValueOnce(existing);
+      db.policy.update.mockResolvedValueOnce(existing);
+
+      await service.updateById('pol_1', orgId, {
+        description: 'new desc',
+        signedBy: ['mem_forged'],
+        currentVersionId: 'ver_x',
+      } as never);
+
+      const updateArg = db.policy.update.mock.calls[0][0];
+      expect(updateArg.data.signedBy).toBeUndefined();
+      expect(updateArg.data.currentVersionId).toBeUndefined();
+      expect(updateArg.data.description).toBe('new desc');
     });
 
     // CS-587: the policy-schedule cron flips a published policy to
@@ -1695,6 +1736,7 @@ describe('PoliciesService', () => {
         currentVersionId: null,
       });
       db.policy.update.mockResolvedValue({});
+      db.$transaction.mockImplementation((ops: unknown[]) => Promise.all(ops));
 
       const result = await service.confirmPolicyPdfUploaded(policyId, orgId, {
         s3Key: validKey,

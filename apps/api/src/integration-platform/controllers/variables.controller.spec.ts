@@ -24,6 +24,12 @@ jest.mock('@trycompai/integration-platform', () => ({
   getManifest: jest.fn(),
 }));
 
+jest.mock('@db', () => ({ db: {} }));
+
+jest.mock('../services/connection.service', () => ({
+  ConnectionService: class ConnectionService {},
+}));
+
 import { getManifest } from '@trycompai/integration-platform';
 
 const mockedGetManifest = getManifest as jest.MockedFunction<
@@ -51,8 +57,10 @@ describe('VariablesController', () => {
   };
 
   const mockConnectionService = {
-    getConnectionForOrg: jest.fn(),
+    getConnectionForOrg: jest.fn().mockResolvedValue(undefined),
   };
+
+  const orgId = 'org_1';
 
   const mockGuard = { canActivate: jest.fn().mockReturnValue(true) };
 
@@ -211,7 +219,7 @@ describe('VariablesController', () => {
         checks: [],
       } as never);
 
-      const result = await controller.getConnectionVariables('conn_1', 'org_1');
+      const result = await controller.getConnectionVariables('conn_1', orgId);
 
       expect(result.connectionId).toBe('conn_1');
       expect(result.providerSlug).toBe('github');
@@ -223,7 +231,7 @@ describe('VariablesController', () => {
       mockConnectionRepository.findById.mockResolvedValue(null);
 
       await expect(
-        controller.getConnectionVariables('nonexistent', 'org_1'),
+        controller.getConnectionVariables('nonexistent', orgId),
       ).rejects.toThrow(HttpException);
     });
 
@@ -235,9 +243,9 @@ describe('VariablesController', () => {
       });
       mockProviderRepository.findById.mockResolvedValue(null);
 
-      await expect(
-        controller.getConnectionVariables('conn_1', 'org_1'),
-      ).rejects.toThrow(HttpException);
+      await expect(controller.getConnectionVariables('conn_1', orgId)).rejects.toThrow(
+        HttpException,
+      );
     });
 
     it('should throw NOT_FOUND when manifest does not exist', async () => {
@@ -252,9 +260,9 @@ describe('VariablesController', () => {
       });
       mockedGetManifest.mockReturnValue(undefined as never);
 
-      await expect(
-        controller.getConnectionVariables('conn_1', 'org_1'),
-      ).rejects.toThrow(HttpException);
+      await expect(controller.getConnectionVariables('conn_1', orgId)).rejects.toThrow(
+        HttpException,
+      );
     });
   });
 
@@ -263,7 +271,7 @@ describe('VariablesController', () => {
       mockConnectionRepository.findById.mockResolvedValue(null);
 
       await expect(
-        controller.fetchVariableOptions('nonexistent', 'var_1', 'org_1'),
+        controller.fetchVariableOptions('nonexistent', 'var_1', orgId),
       ).rejects.toThrow(HttpException);
     });
 
@@ -275,7 +283,7 @@ describe('VariablesController', () => {
       });
 
       await expect(
-        controller.fetchVariableOptions('conn_1', 'var_1', 'org_1'),
+        controller.fetchVariableOptions('conn_1', 'var_1', orgId),
       ).rejects.toThrow(HttpException);
     });
 
@@ -301,11 +309,7 @@ describe('VariablesController', () => {
         checks: [],
       } as never);
 
-      const result = await controller.fetchVariableOptions(
-        'conn_1',
-        'var_1',
-        'org_1',
-      );
+      const result = await controller.fetchVariableOptions('conn_1', 'var_1', orgId);
 
       expect(result.options).toEqual([{ value: 'a', label: 'A' }]);
     });
@@ -326,7 +330,7 @@ describe('VariablesController', () => {
       } as never);
 
       await expect(
-        controller.fetchVariableOptions('conn_1', 'missing_var', 'org_1'),
+        controller.fetchVariableOptions('conn_1', 'missing_var', orgId),
       ).rejects.toThrow(HttpException);
     });
   });
@@ -339,13 +343,9 @@ describe('VariablesController', () => {
       });
       mockConnectionRepository.update.mockResolvedValue(undefined);
 
-      const result = await controller.saveConnectionVariables(
-        'conn_1',
-        {
-          variables: { newVar: 'newValue' },
-        },
-        'org_1',
-      );
+      const result = await controller.saveConnectionVariables('conn_1', {
+        variables: { newVar: 'newValue' },
+      }, orgId);
 
       expect(mockConnectionRepository.update).toHaveBeenCalledWith('conn_1', {
         variables: { existing: 'value', newVar: 'newValue' },
@@ -361,13 +361,9 @@ describe('VariablesController', () => {
       mockConnectionRepository.findById.mockResolvedValue(null);
 
       await expect(
-        controller.saveConnectionVariables(
-          'nonexistent',
-          {
-            variables: { key: 'val' },
-          },
-          'org_1',
-        ),
+        controller.saveConnectionVariables('nonexistent', {
+          variables: { key: 'val' },
+        }, orgId),
       ).rejects.toThrow(HttpException);
     });
 
@@ -378,13 +374,9 @@ describe('VariablesController', () => {
       });
       mockConnectionRepository.update.mockResolvedValue(undefined);
 
-      const result = await controller.saveConnectionVariables(
-        'conn_1',
-        {
-          variables: { newVar: 'value' },
-        },
-        'org_1',
-      );
+      const result = await controller.saveConnectionVariables('conn_1', {
+        variables: { newVar: 'value' },
+      }, orgId);
 
       expect(mockConnectionRepository.update).toHaveBeenCalledWith('conn_1', {
         variables: { newVar: 'value' },
@@ -399,13 +391,9 @@ describe('VariablesController', () => {
       });
       mockConnectionRepository.update.mockResolvedValue(undefined);
 
-      await controller.saveConnectionVariables(
-        'conn_1',
-        {
-          variables: { key: 'val' },
-        },
-        'org_1',
-      );
+      await controller.saveConnectionVariables('conn_1', {
+        variables: { key: 'val' },
+      }, orgId);
 
       expect(mockAutoCheckRunnerService.tryAutoRunChecks).toHaveBeenCalledWith(
         'conn_1',

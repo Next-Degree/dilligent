@@ -23,14 +23,14 @@ import type { TrainingTone } from './training-status-text';
 
 interface EmployeeTrainingVideosProps {
   employee: EmployeeWithUser;
-  organization: Organization;
+  organization: Pick<Organization, 'id' | 'securityTrainingStepEnabled'>;
   /** Undefined when the org does not require general security training. */
   view: TrainingGroupView | undefined;
 }
 
 interface EmployeeHipaaTrainingProps {
   employee: EmployeeWithUser;
-  organization: Organization;
+  organization: Pick<Organization, 'id' | 'securityTrainingStepEnabled'>;
   view: TrainingGroupView;
 }
 

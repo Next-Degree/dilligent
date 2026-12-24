@@ -3,6 +3,7 @@ import { generateObject } from 'ai';
 import { z } from 'zod';
 import { gateway } from '@/lib/ai-gateway';
 import { TRUST_PORTAL_MODEL } from './constants';
+import { tenantVendorDataBlock } from './research-input';
 
 const MARKDOWN_TRUNCATE_LIMIT = 200_000;
 
@@ -45,13 +46,13 @@ function truncateMarkdown(input: string): string {
   return input.slice(0, MARKDOWN_TRUNCATE_LIMIT);
 }
 
-function buildExtractionPrompt(args: {
+export function buildExtractionPrompt(args: {
   vendorName: string;
   combinedMarkdown: string;
 }): string {
   return `You are extracting security and compliance certifications from a vendor's trust center page.
 
-Vendor: ${args.vendorName}
+${tenantVendorDataBlock({ vendorName: args.vendorName })}
 
 Rules:
 - Only return certifications that are explicitly listed in the markdown below.

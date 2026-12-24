@@ -4,7 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { HybridAuthGuard } from './hybrid-auth.guard';
 import { ApiKeyService } from './api-key.service';
 
-// Mock auth.server — the session resolver the guard uses.
+// Mock auth.server — the guard's session resolver.
 const mockGetSession = jest.fn();
 jest.mock('./auth.server', () => ({
   auth: {
@@ -14,16 +14,19 @@ jest.mock('./auth.server', () => ({
   },
 }));
 
-// Mock @db — user/member/org lookups the guard performs.
-const mockUserFindUnique = jest.fn();
-const mockMemberFindMany = jest.fn();
+// 1.7 resolves MCP access tokens from the database (see mcp-access-token.ts);
+// its own spec covers that path.
+jest.mock('./mcp-access-token', () => ({
+  readBearerToken: () => 'mcp-access-token',
+  resolveMcpAccessToken: () => Promise.resolve(null),
+}));
+
+// Mock @db — the guard resolves the org, then the acting member.
 const mockMemberFindFirst = jest.fn();
 const mockOrgFindUnique = jest.fn();
 jest.mock('@db', () => ({
   db: {
-    user: { findUnique: (...args: unknown[]) => mockUserFindUnique(...args) },
     member: {
-      findMany: (...args: unknown[]) => mockMemberFindMany(...args),
       findFirst: (...args: unknown[]) => mockMemberFindFirst(...args),
     },
     organization: {
@@ -40,9 +43,16 @@ jest.mock('./service-token.config', () => ({
     mockResolveServiceByToken(...args),
 }));
 
-// Mock @trycompai/auth — api-key.service imports it, and its real module pulls
-// in ESM-only better-auth code that Jest cannot load.
-jest.mock('@trycompai/auth', () => ({}));
+// Mock @trycompai/auth — the guard imports the built-in role permissions.
+jest.mock('@trycompai/auth', () => ({
+  BUILT_IN_ROLE_PERMISSIONS: {
+    owner: { app: ['read'] },
+    admin: { app: ['read'] },
+    auditor: { app: ['read'] },
+    employee: { policy: ['read'], portal: ['read', 'update'] },
+    contractor: { policy: ['read'], portal: ['read', 'update'] },
+  },
+}));
 
 describe('HybridAuthGuard — bearer tokens', () => {
   let guard: HybridAuthGuard;
@@ -107,10 +117,8 @@ describe('HybridAuthGuard — bearer tokens', () => {
     expect(request.memberId).toBe('mem_1');
   });
 
-  // Hosted-MCP OAuth (Gram) is parked: a bearer token that better-auth does not
-  // resolve as a session is a plain 401, with no OAuth-token fallback that
-  // would look the user up and bind an organization.
-  it('rejects a bearer token that is not a valid session', async () => {
+  // Neither a session nor (per the mock above) an MCP access token.
+  it('rejects a bearer token that is neither a session nor an MCP access token', async () => {
     mockGetSession.mockResolvedValue(null);
     const { context, request } = createContext({
       authorization: 'Bearer some_oauth_access_token',
@@ -120,8 +128,7 @@ describe('HybridAuthGuard — bearer tokens', () => {
       UnauthorizedException,
     );
     expect(forwardedAuthorization()).toBe('Bearer some_oauth_access_token');
-    expect(mockUserFindUnique).not.toHaveBeenCalled();
-    expect(mockMemberFindMany).not.toHaveBeenCalled();
+    expect(mockMemberFindFirst).not.toHaveBeenCalled();
     expect(request.userId).toBeUndefined();
     expect(request.organizationId).toBeUndefined();
   });

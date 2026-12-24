@@ -40,15 +40,6 @@ class ImageTestServer extends NextNodeServer {
     return undefined;
   }
 
-  // Next 16.4 reads preview props from a dev build manifest in the constructor.
-  protected getPreviewProps() {
-    return {
-      previewModeId: '',
-      previewModeSigningKey: '',
-      previewModeEncryptionKey: '',
-    };
-  }
-
   protected getPrerenderManifest() {
     return {
       version: 4 as const,
@@ -60,6 +51,14 @@ class ImageTestServer extends NextNodeServer {
         previewModeSigningKey: '',
         previewModeEncryptionKey: '',
       },
+    };
+  }
+
+  protected getPreviewProps() {
+    return {
+      previewModeId: '',
+      previewModeSigningKey: '',
+      previewModeEncryptionKey: '',
     };
   }
 
