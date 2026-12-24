@@ -2,6 +2,7 @@ import { AttachmentsService } from '@/attachments/attachments.service';
 import type { AuthContext } from '@/auth/types';
 import { db, EvidenceFormType as DbEvidenceFormType } from '@db';
 import {
+  meetingSubTypeValues,
   toDbEvidenceFormType,
   toExternalEvidenceFormType,
 } from '@trycompai/company';
@@ -219,8 +220,36 @@ export class EvidenceFormsService {
     return refreshed;
   }
 
-  listForms() {
-    return evidenceFormDefinitionList;
+  async listForms({
+    organizationId,
+    frameworkInstanceIds,
+  }: {
+    organizationId: string;
+    frameworkInstanceIds?: string[];
+  }) {
+    if (!frameworkInstanceIds) return evidenceFormDefinitionList;
+
+    const links = await db.frameworkControlDocumentTypeLink.findMany({
+      where: {
+        frameworkInstanceId: { in: frameworkInstanceIds },
+        frameworkInstance: { organizationId },
+      },
+      select: { formType: true },
+      distinct: ['formType'],
+    });
+    const linked = new Set(
+      links.map((link) => toExternalEvidenceFormType(link.formType)),
+    );
+
+    // `meeting` is the umbrella for the meeting sub-types, so a link to either
+    // side makes the other relevant too.
+    const hasUmbrella = linked.has('meeting');
+    if (meetingSubTypeValues.some((type) => linked.has(type))) {
+      linked.add('meeting');
+    }
+    if (hasUmbrella) meetingSubTypeValues.forEach((type) => linked.add(type));
+
+    return evidenceFormDefinitionList.filter((form) => linked.has(form.type));
   }
 
   async getFormStatuses(organizationId: string) {

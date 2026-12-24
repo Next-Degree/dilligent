@@ -170,6 +170,22 @@ describe('PoliciesService', () => {
       expect(callArgs.select.currentVersionId).toBe(true);
     });
 
+    it('narrows by framework without dropping org or archive scoping', async () => {
+      await service.findAll({
+        organizationId: orgId,
+        frameworkInstanceIds: ['frm_1'],
+      });
+
+      expect(db.policy.findMany.mock.calls[0][0].where).toEqual({
+        organizationId: orgId,
+        isArchived: false,
+        archivedAt: null,
+        frameworkControlLinks: {
+          some: { frameworkInstanceId: { in: ['frm_1'] } },
+        },
+      });
+    });
+
     it('scopes results to the organization regardless of excludeContent', async () => {
       await service.findAll({ organizationId: orgId, excludeContent: true });
 

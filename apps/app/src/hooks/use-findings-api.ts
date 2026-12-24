@@ -346,6 +346,17 @@ function unwrapFrameworksList(payload: unknown): unknown[] {
   return [];
 }
 
+/** Resolve the FindingType for one `/v1/frameworks` row, if it maps to one. */
+function findingTypeForFramework(
+  item: Record<string, unknown>,
+): FindingType | undefined {
+  // FrameworkInstance rows nest the platform framework under `framework`;
+  // custom/platform-direct rows have `name` at the root.
+  const fw = (item.framework ?? item) as { name?: unknown };
+  const name = typeof fw.name === 'string' ? fw.name : '';
+  return FRAMEWORK_NAME_MATCHERS.find(({ pattern }) => pattern.test(name))?.type;
+}
+
 /**
  * Derive the list of FindingTypes an org can log against, based on the
  * `/v1/frameworks` response. Pure (no React/SWR coupling) so it can be unit-
@@ -354,18 +365,28 @@ function unwrapFrameworksList(payload: unknown): unknown[] {
 export function extractOrgFrameworkTypes(payload: unknown): FindingType[] {
   const types = new Set<FindingType>();
   for (const raw of unwrapFrameworksList(payload)) {
-    const item = raw as Record<string, unknown>;
-    // FrameworkInstance rows nest the platform framework under `framework`;
-    // custom/platform-direct rows have `name` at the root.
-    const fw = (item.framework ?? item) as { name?: unknown } | undefined;
-    const name = typeof fw?.name === 'string' ? fw.name : '';
-    if (!name) continue;
-    const match = FRAMEWORK_NAME_MATCHERS.find(({ pattern }) =>
-      pattern.test(name),
-    );
-    if (match) types.add(match.type);
+    const type = findingTypeForFramework(raw as Record<string, unknown>);
+    if (type) types.add(type);
   }
   return Array.from(types);
+}
+
+/**
+ * IDs of the org's framework instances behind a FindingType. Can be more than
+ * one, since several versions of a framework share a single FindingType.
+ */
+export function extractFrameworkInstanceIds({
+  payload,
+  type,
+}: {
+  payload: unknown;
+  type: FindingType;
+}): string[] {
+  return unwrapFrameworksList(payload)
+    .map((raw) => raw as Record<string, unknown>)
+    .filter((item) => findingTypeForFramework(item) === type)
+    .map((item) => item.id)
+    .filter((id): id is string => typeof id === 'string');
 }
 
 export const DEFAULT_FINDING_TEMPLATES: FindingTemplate[] = [
