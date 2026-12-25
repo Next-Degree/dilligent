@@ -27,6 +27,9 @@ jest.mock('@db', () => ({
     // Default (undefined → not dynamic) keeps these static-manifest tests on
     // their existing path.
     dynamicIntegration: { findFirst: jest.fn() },
+    integrationConnection: { findMany: jest.fn() },
+    integrationCheckRun: { findFirst: jest.fn() },
+    integrationCheckResult: { count: jest.fn() },
   },
 }));
 
@@ -63,6 +66,22 @@ const mockFindingExceptionFindMany = (
 const mockDynamicIntegrationFindFirst = (
   db as unknown as { dynamicIntegration: { findFirst: jest.Mock } }
 ).dynamicIntegration.findFirst;
+
+const mockedStatusDb = db as unknown as {
+  integrationConnection: { findMany: jest.Mock };
+  integrationCheckRun: { findFirst: jest.Mock };
+  integrationCheckResult: { count: jest.Mock };
+};
+
+interface StoredRun {
+  id: string;
+  connectionId: string;
+  checkId: string;
+  status: string;
+  passedCount: number;
+  failedCount: number;
+  errorMessage?: string;
+}
 
 const MANIFEST = {
   id: 'aws',
@@ -216,6 +235,9 @@ function mixedResult() {
 describe('TaskIntegrationsController', () => {
   let controller: TaskIntegrationsController;
 
+  let storedRuns: StoredRun[];
+  let storedFailures: string[];
+
   const mockConnectionRepository = {
     findById: jest.fn(),
     findActiveByProviderAndOrg: jest.fn(),
@@ -293,11 +315,67 @@ describe('TaskIntegrationsController', () => {
     mockDynamicIntegrationFindFirst.mockResolvedValue(null);
     // Default: no active exceptions (existing tests behave as before).
     mockFindingExceptionFindMany.mockResolvedValue([]);
-    mockCheckRunRepository.create.mockImplementation(() =>
-      Promise.resolve({ id: 'icr_x', startedAt: new Date() }),
+    // Task status is decided from stored runs, so keep what the controller
+    // writes and serve it back, newest first.
+    storedRuns = [];
+    storedFailures = [];
+    mockCheckRunRepository.create.mockImplementation(
+      ({
+        connectionId,
+        checkId,
+      }: {
+        connectionId: string;
+        checkId: string;
+      }) => {
+        storedRuns.unshift({
+          id: 'icr_x',
+          connectionId,
+          checkId,
+          status: 'running',
+          passedCount: 0,
+          failedCount: 0,
+        });
+        return Promise.resolve({ id: 'icr_x', startedAt: new Date() });
+      },
     );
-    mockCheckRunRepository.complete.mockResolvedValue({});
-    mockCheckRunRepository.addResults.mockResolvedValue({});
+    mockCheckRunRepository.complete.mockImplementation(
+      (_id: string, data: Partial<StoredRun>) => {
+        Object.assign(storedRuns[0], data);
+        return Promise.resolve({});
+      },
+    );
+    mockCheckRunRepository.addResults.mockImplementation(
+      (results: Array<{ passed: boolean; resourceId: string }>) => {
+        storedFailures.push(
+          ...results.filter((r) => !r.passed).map((r) => r.resourceId),
+        );
+        return Promise.resolve({});
+      },
+    );
+    mockedStatusDb.integrationCheckRun.findFirst.mockImplementation(
+      ({ where }: { where: { connectionId: string; checkId: string } }) =>
+        Promise.resolve(
+          storedRuns.find(
+            (run) =>
+              run.connectionId === where.connectionId &&
+              run.checkId === where.checkId,
+          ) ?? null,
+        ),
+    );
+    mockedStatusDb.integrationCheckResult.count.mockImplementation(
+      ({ where }: { where: { resourceId: { in: string[] } } }) =>
+        Promise.resolve(
+          storedFailures.filter((id) => where.resourceId.in.includes(id))
+            .length,
+        ),
+    );
+    mockedStatusDb.integrationConnection.findMany.mockResolvedValue(
+      ['conn_1', 'conn_2'].map((id) => ({
+        id,
+        metadata: {},
+        provider: { slug: 'aws' },
+      })),
+    );
     // Default: nothing excepted (no count query needed). Exception tests
     // override this to the exact excepted-failure count for the run.
     mockCheckRunRepository.countExceptedFailures.mockResolvedValue(0);
@@ -443,6 +521,35 @@ describe('TaskIntegrationsController', () => {
           data: expect.objectContaining({ status: 'failed' }),
         }),
       );
+    });
+
+    it("does not mark the task done while another integration's check is failing", async () => {
+      const connection = {
+        id: 'conn_1',
+        organizationId: 'org_1',
+        providerId: 'prov_aws',
+        status: 'active',
+        metadata: {},
+        variables: {},
+      };
+      mockConnectionRepository.findById.mockResolvedValue(connection);
+      mockConnectionRepository.findActiveByProviderAndOrg.mockResolvedValue([
+        connection,
+      ]);
+      storedRuns.push({
+        id: 'icr_other',
+        connectionId: 'conn_2',
+        checkId: 'aws-s3-encryption',
+        status: 'failed',
+        passedCount: 0,
+        failedCount: 1,
+      });
+      mockedRunAllChecks.mockResolvedValue(passingResult());
+
+      const result = await controller.runCheckForTask('task_1', 'org_1', body);
+
+      expect(result.totalFindings).toBe(0);
+      expect(result.taskStatus).toBe('failed');
     });
 
     it('HOLDS an our-side failure for a dynamic integration (task NOT failed)', async () => {

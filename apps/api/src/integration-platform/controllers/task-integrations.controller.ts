@@ -47,11 +47,10 @@ import { getProviderSummary } from '../utils/provider-summary';
 import { getConnectionLabel } from '../utils/connection-label';
 import { loadActiveExceptionSet } from '../../cloud-security/finding-exceptions';
 import {
-  countEffectiveFailures,
-  decideTaskStatus,
-  decideRunStatus,
-  type FailingFinding,
-} from '../utils/task-check-evaluation';
+  applyTaskCheckStatus,
+  type TaskCheckRef,
+} from '../utils/apply-task-check-status';
+import { decideRunStatus } from '../utils/task-check-evaluation';
 import {
   capEvidence,
   capLogs,
@@ -71,9 +70,6 @@ interface ConnectionCheckOutcome {
   status: 'success' | 'failed' | 'error';
   findings: number;
   passing: number;
-  /** This account's failing findings (identity only) for exception filtering.
-   *  comp does not classify — the self-heal agent decides our-bug vs real fail. */
-  failures: FailingFinding[];
 }
 
 interface TaskIntegrationCheck {
@@ -426,9 +422,6 @@ export class TaskIntegrationsController {
     let accountsRun = 0;
     let hasExecutionError = false;
     let lastCheckRunId: string | undefined;
-    // Failing findings across all accounts (keyed like an exception) so task
-    // status can exclude explicitly-excepted ones below.
-    const failingFindings: FailingFinding[] = [];
     // Checks HELD ('inconclusive') across accounts this run — including error-only
     // runs with no findings — so a held check keeps the task pending, not 'done'.
     let heldRunCount = 0;
@@ -455,7 +448,6 @@ export class TaskIntegrationsController {
       // For dynamic, any non-success account run was held (pending) — count it so
       // an error-only account (no findings) still keeps the task pending.
       if (isDynamic && outcome.status !== 'success') heldRunCount++;
-      failingFindings.push(...outcome.failures);
       lastCheckRunId = outcome.checkRunId;
     }
 
@@ -466,63 +458,18 @@ export class TaskIntegrationsController {
       );
     }
 
-    // Aggregate task status across ALL accounts, HONORING active finding
-    // exceptions so an explicitly-excepted finding doesn't fail the task —
-    // matched with the scheduled run and the Cloud Tests findings view (one
-    // rule, via the shared helpers). Any real (non-excepted) finding → failed;
-    // else any passing result → done; else leave unchanged.
-    const exceptions = await loadActiveExceptionSet(organizationId);
-    // For DYNAMIC integrations EVERY failure is held (pending) — comp never
-    // classifies; the self-heal agent decides our-bug vs real fail. So none fail
-    // the task here. Static/AWS behavior is unchanged (no holding).
-    const statusFailures = isDynamic ? [] : failingFindings;
-    // heldCount = checks HELD this run (incl. error-only, no-findings) so any held
-    // check keeps the task pending instead of slipping to 'done'.
-    const heldCount = heldRunCount;
-    if (heldCount > 0) {
-      this.logger.log(
-        `Held ${heldCount} check(s) as inconclusive (pending) for task ${taskId} (manual run) — not failed, not done`,
-      );
-    }
-    const effectiveFailures = countEffectiveFailures(statusFailures, exceptions);
-    const newStatus = decideTaskStatus(
-      effectiveFailures,
-      totalPassing,
-      totalFindings,
-      heldCount,
-    );
-
-    if (newStatus) {
-      const isTransitioningToDone =
-        newStatus === 'done' && task.status !== 'done';
-
-      let reviewDate: Date | undefined;
-      if (isTransitioningToDone && task.frequency) {
-        reviewDate = new Date();
-        switch (task.frequency) {
-          case 'monthly':
-            reviewDate.setMonth(reviewDate.getMonth() + 1);
-            break;
-          case 'quarterly':
-            reviewDate.setMonth(reviewDate.getMonth() + 3);
-            break;
-          case 'yearly':
-            reviewDate.setFullYear(reviewDate.getFullYear() + 1);
-            break;
-        }
-      }
-
-      await db.task.update({
-        where: { id: taskId },
-        data: {
-          status: newStatus,
-          ...(reviewDate ? { reviewDate } : {}),
-        },
-      });
-      this.logger.log(
-        `Updated task ${taskId} status to ${newStatus} across ${accountsRun} account(s)${reviewDate ? `, next review: ${reviewDate.toISOString()}` : ''}`,
-      );
-    }
+    // Decide from every integration on the task, not only the check just run: a
+    // pass here must not hide another integration's failure.
+    const { status: taskStatus } = await applyTaskCheckStatus({
+      taskId,
+      organizationId,
+      checks: await this.listActiveChecksForTask({
+        taskId,
+        taskTemplateId: task.taskTemplateId,
+        organizationId,
+      }),
+      heldThisRun: heldRunCount,
+    });
 
     return {
       success: true,
@@ -531,8 +478,38 @@ export class TaskIntegrationsController {
       totalFindings,
       hadErrors: hasExecutionError,
       checkRunId: lastCheckRunId,
-      taskStatus: newStatus,
+      taskStatus,
     };
+  }
+
+  /** Every check that feeds the task, across the org's active connections. */
+  private async listActiveChecksForTask({
+    taskId,
+    taskTemplateId,
+    organizationId,
+  }: {
+    taskId: string;
+    taskTemplateId: string | null;
+    organizationId: string;
+  }): Promise<TaskCheckRef[]> {
+    if (!taskTemplateId) return [];
+    const connections = await db.integrationConnection.findMany({
+      where: { organizationId, status: 'active' },
+      select: {
+        id: true,
+        metadata: true,
+        provider: { select: { slug: true } },
+      },
+    });
+    return connections.flatMap(({ id, metadata, provider }) =>
+      (getManifest(provider.slug)?.checks ?? [])
+        .filter(
+          (check) =>
+            check.taskMapping === taskTemplateId &&
+            !isCheckDisabledForTask(metadata, taskId, check.id),
+        )
+        .map((check) => ({ connectionId: id, checkId: check.id })),
+    );
   }
 
   /**
@@ -663,7 +640,6 @@ export class TaskIntegrationsController {
           status: 'error',
           findings: 0,
           passing: 0,
-          failures: [],
         };
       }
 
@@ -693,15 +669,6 @@ export class TaskIntegrationsController {
       if (resultsToStore.length > 0) {
         await this.checkRunRepository.addResults(resultsToStore);
       }
-
-      // Classifiable failures for this account — built once, used for both the
-      // held-run decision below and the returned outcome (the caller aggregates
-      // them for task status).
-      const failures = checkResult.result.findings.map((f) => ({
-        connectionId,
-        checkId: checkDef.id,
-        resourceId: f.resourceId,
-      }));
 
       // Per-account run status (shared rule): a DYNAMIC run that didn't succeed is
       // held as 'inconclusive' (pending, hidden) and handed to the self-heal agent
@@ -740,7 +707,6 @@ export class TaskIntegrationsController {
         status: checkResult.status,
         findings: checkResult.result.findings.length,
         passing: checkResult.result.passingResults.length,
-        failures,
       };
     } catch (error) {
       await this.checkRunRepository.complete(checkRun.id, {
@@ -762,7 +728,6 @@ export class TaskIntegrationsController {
         status: 'error',
         findings: 0,
         passing: 0,
-        failures: [],
       };
     }
   }

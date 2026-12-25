@@ -14,19 +14,9 @@ import {
 import { isActiveDynamicProvider, shouldRunOnServer } from './dynamic-provider';
 import { createDirectoryProvider } from '../../integration-platform/utils/directory-provider';
 import { createTrainingProvider } from '../../integration-platform/utils/training-provider';
-import { loadActiveExceptionSet } from '../../cloud-security/finding-exceptions';
-import {
-  countEffectiveFailures,
-  decideTaskStatus,
-  decideRunStatus,
-  type FailingFinding,
-} from '../../integration-platform/utils/task-check-evaluation';
+import { decideRunStatus } from '../../integration-platform/utils/task-check-evaluation';
 
-/**
- * Result of one task's integration-check run. The per-org runner
- * (run-org-integration-checks) reads the success branch to bundle every task
- * that freshly transitioned into `failed` into a single email per recipient.
- */
+/** Result of running one connection's checks for one task. */
 export type TaskCheckRunResult =
   | {
       success: true;
@@ -35,22 +25,16 @@ export type TaskCheckRunResult =
       checksRun: number;
       totalPassing: number;
       totalFindings: number;
-      taskStatus: 'failed' | 'done' | null;
-      statusChangedToFailed: boolean;
-      failedCount: number;
-      totalCount: number;
     }
   | { success: false; taskId?: string; error: string };
 
 /**
- * Worker task that runs integration checks for a single task.
- * Triggered by the orchestrator (integration-checks-schedule).
+ * Worker that runs ONE connection's checks for a single task and stores them.
  *
- * This worker no longer sends a per-task status-change email. The orchestrator
- * fans these out one run per task, so emailing here produced one email per
- * failing task (spam). Instead the per-task run REPORTS the transition back to
- * its per-org parent (run-org-integration-checks), which bundles every task
- * that failed in the run into a single email per recipient.
+ * It does not set the task's status: several connections can feed the same
+ * task, and their workers run in parallel, so each would overwrite the others.
+ * Its per-org parent (run-org-integration-checks) sets the status once, after
+ * all of them finish, and sends the bundled failure email.
  */
 export const runTaskIntegrationChecks = task({
   id: 'run-task-integration-checks',
@@ -223,16 +207,6 @@ export const runTaskIntegrationChecks = task({
     let totalFindings = 0;
     let totalPassing = 0;
     let hasExecutionErrors = false;
-    // Failing findings (keyed like an exception) so task status can exclude
-    // explicitly-excepted ones below. Carries redacted error signals so the
-    // identity only — comp never classifies; the self-heal agent reads the stored
-    // findings/evidence and decides our-bug vs real fail itself.
-    const failingFindings: FailingFinding[] = [];
-    // Count of checks HELD ('inconclusive') this run — including error-only runs
-    // that produced no findings — so a held/errored check keeps the task pending
-    // (not 'done') until the self-heal agent resolves it.
-    let heldRunCount = 0;
-
     // Run only the checks that apply to this task
     try {
       for (const checkId of effectiveCheckIds) {
@@ -325,28 +299,14 @@ export const runTaskIntegrationChecks = task({
           logger.error(
             `Server-run failed for check ${checkId} on task ${taskId}: ${message}`,
           );
-          // A dynamic transport error was just held as 'inconclusive' — count it
-          // so an error-only failure (no findings) still keeps the task pending.
-          if (isDynamic) heldRunCount++;
           continue;
         }
 
         const checkResult = result.results[0];
         if (!checkResult) continue;
 
-        // Accumulate results. Record each failing finding (keyed like an
-        // exception) so task status can exclude explicitly-excepted ones.
         totalFindings += checkResult.result.findings.length;
         totalPassing += checkResult.result.passingResults.length;
-        // Build this check's failing findings — identity only. comp does NOT
-        // classify; the self-heal agent reads the stored findings/evidence and
-        // decides our-bug vs real fail itself.
-        const checkFailures = checkResult.result.findings.map((f) => ({
-          connectionId,
-          checkId: checkResult.checkId,
-          resourceId: f.resourceId,
-        }));
-        failingFindings.push(...checkFailures);
         if (checkResult.status === 'error') {
           hasExecutionErrors = true;
         }
@@ -359,9 +319,6 @@ export const runTaskIntegrationChecks = task({
           resultStatus: checkResult.status,
           isDynamic,
         });
-        // Any held check (a finding, a customer error, or an execution error)
-        // keeps the task pending — count it so it can't slip to 'done'.
-        if (runStatus === 'inconclusive') heldRunCount++;
 
         // Store check run
         const checkRun = await db.integrationCheckRun.create({
@@ -448,99 +405,6 @@ export const runTaskIntegrationChecks = task({
         });
       }
 
-      // Decide task status from the run, HONORING active finding exceptions so
-      // an explicitly-excepted finding does not fail the task — matched with the
-      // manual run-check path and the Cloud Tests findings view (one rule, via
-      // the shared helpers). Execution errors don't drive status here; they gate
-      // integrationLastRunAt above so the next tick retries.
-      const exceptions = await loadActiveExceptionSet(organizationId);
-      // For DYNAMIC integrations, hold our-side/transient failures as
-      // inconclusive: they must not fail the task or send a "task failed" email —
-      // the self-heal layer investigates/fixes them. Static/AWS behavior is
-      // DYNAMIC: every failure is held (pending) — comp never classifies, the
-      // agent decides. Static/AWS: unchanged (no holding).
-      const statusFailures = isDynamic ? [] : failingFindings;
-      // heldCount = checks HELD this run (incl. error-only runs with NO findings),
-      // so any held check keeps the task pending instead of slipping to 'done'.
-      const heldCount = heldRunCount;
-      if (heldCount > 0) {
-        logger.info(
-          `Held ${heldCount} check(s) as inconclusive (pending) for task ${taskId} — not failed, not done`,
-        );
-      }
-      const effectiveFailures = countEffectiveFailures(statusFailures, exceptions);
-      const newStatus = decideTaskStatus(
-        effectiveFailures,
-        totalPassing,
-        totalFindings,
-        heldCount,
-      );
-
-      // Whether THIS run flipped the task into `failed` (e.g. todo/done →
-      // failed). The per-org runner bundles only these transitions into one
-      // email, so a task that was already failed isn't re-reported every run —
-      // preserving the previous "only notify on transition" behavior.
-      let statusChangedToFailed = false;
-
-      if (newStatus === 'failed') {
-        // Get current status before updating
-        const taskBeforeUpdate = await db.task.findUnique({
-          where: { id: taskId },
-          select: { status: true },
-        });
-        const oldStatus = taskBeforeUpdate?.status ?? 'todo';
-
-        await db.task.update({
-          where: { id: taskId },
-          data: { status: 'failed' },
-        });
-        logger.info(
-          `Task ${taskId} marked as failed due to ${effectiveFailures} finding(s)`,
-        );
-
-        statusChangedToFailed = oldStatus !== 'failed';
-        if (!statusChangedToFailed) {
-          logger.info(
-            `Task ${taskId} was already in failed status; not reporting it for the bundled email`,
-          );
-        }
-      } else if (newStatus === 'done') {
-        // Only update to done if not already done
-        const currentTask = await db.task.findUnique({
-          where: { id: taskId },
-          select: { status: true, frequency: true },
-        });
-        if (currentTask && currentTask.status !== 'done') {
-          // Calculate next review date based on frequency
-          let reviewDate: Date | undefined;
-          if (currentTask.frequency) {
-            reviewDate = new Date();
-            switch (currentTask.frequency) {
-              case 'monthly':
-                reviewDate.setMonth(reviewDate.getMonth() + 1);
-                break;
-              case 'quarterly':
-                reviewDate.setMonth(reviewDate.getMonth() + 3);
-                break;
-              case 'yearly':
-                reviewDate.setFullYear(reviewDate.getFullYear() + 1);
-                break;
-            }
-          }
-
-          await db.task.update({
-            where: { id: taskId },
-            data: {
-              status: 'done',
-              ...(reviewDate ? { reviewDate } : {}),
-            },
-          });
-          logger.info(
-            `Task ${taskId} marked as done - all ${totalPassing} checks passed${reviewDate ? `, next review: ${reviewDate.toISOString()}` : ''}`,
-          );
-        }
-      }
-
       return {
         success: true,
         taskId,
@@ -548,13 +412,6 @@ export const runTaskIntegrationChecks = task({
         checksRun: effectiveCheckIds.length,
         totalPassing,
         totalFindings,
-        taskStatus: newStatus,
-        // Consumed by the per-org bundled-failure email
-        // (run-org-integration-checks). `statusChangedToFailed` gates inclusion;
-        // failedCount/totalCount feed the "(X/Y failed)" line per task.
-        statusChangedToFailed,
-        failedCount: effectiveFailures,
-        totalCount: totalPassing + totalFindings,
       };
     } catch (error) {
       logger.error(`Failed to run checks for task ${taskId}`, {

@@ -4,9 +4,10 @@ import { isUserUnsubscribed } from '@trycompai/email';
 import { triggerEmail } from '../../email/trigger-email';
 import { AutomationBulkFailuresEmail } from '../../email/templates/automation-bulk-failures';
 import {
-  runTaskIntegrationChecks,
-  type TaskCheckRunResult,
-} from './run-task-integration-checks';
+  applyTaskCheckStatus,
+  type TaskCheckRef,
+} from '../../integration-platform/utils/apply-task-check-status';
+import { runTaskIntegrationChecks } from './run-task-integration-checks';
 
 /** One task scheduled for an org, as handed down by the orchestrator. */
 export interface OrgTaskCheck {
@@ -39,26 +40,57 @@ const orgRunnerQueue = queue({
 const CHILD_BATCH_SIZE = 100;
 
 /**
- * Reduce the results of a batchTriggerAndWait over runTaskIntegrationChecks to
- * the tasks that freshly failed. Pure + exported for unit testing.
+ * Set each task's status once, from every check that feeds it, and return the
+ * tasks that newly failed. Call only after all of the org's workers finish.
  *
- * Errored/crashed child runs (`!ok`) and runs that didn't transition into
- * `failed` are dropped — matching the prior behavior where an already-failed or
- * errored task produced no email (it just retries on the next orchestrator tick).
+ * A task is skipped when none of its workers completed: nothing new was learned,
+ * and the next orchestrator tick retries. One task's error never blocks the rest.
  */
-export function collectFailedTasks(
-  runs: Array<{ ok: boolean; output?: TaskCheckRunResult }>,
-): FailedTaskSummary[] {
+export async function applyStatusesAndCollectFailures({
+  organizationId,
+  tasks,
+  completedTaskIds,
+}: {
+  organizationId: string;
+  tasks: OrgTaskCheck[];
+  completedTaskIds: ReadonlySet<string>;
+}): Promise<FailedTaskSummary[]> {
+  const byTask = new Map<
+    string,
+    { taskTitle: string; checks: TaskCheckRef[] }
+  >();
+  for (const { taskId, taskTitle, connectionId, checkIds } of tasks) {
+    if (!completedTaskIds.has(taskId)) continue;
+    const entry = byTask.get(taskId) ?? { taskTitle, checks: [] };
+    entry.checks.push(
+      ...checkIds.map((checkId) => ({ connectionId, checkId })),
+    );
+    byTask.set(taskId, entry);
+  }
+
   const failed: FailedTaskSummary[] = [];
-  for (const run of runs) {
-    if (!run.ok || !run.output || run.output.success !== true) continue;
-    if (!run.output.statusChangedToFailed) continue;
-    failed.push({
-      taskId: run.output.taskId,
-      taskTitle: run.output.taskTitle,
-      failedCount: run.output.failedCount,
-      totalCount: run.output.totalCount,
-    });
+  for (const [taskId, { taskTitle, checks }] of byTask) {
+    try {
+      const result = await applyTaskCheckStatus({
+        taskId,
+        organizationId,
+        checks,
+      });
+      logger.info(
+        `Task ${taskId}: ${result.status ?? 'status unchanged'} from ${checks.length} check(s), ${result.failedCount}/${result.totalCount} failing`,
+      );
+      if (!result.changedToFailed) continue;
+      failed.push({
+        taskId,
+        taskTitle,
+        failedCount: result.failedCount,
+        totalCount: result.totalCount,
+      });
+    } catch (error) {
+      logger.error(`Failed to update status for task ${taskId}`, {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
   return failed;
 }
@@ -228,8 +260,8 @@ export async function sendBundledFailureEmails(params: {
 /**
  * Per-org runner. The daily orchestrator dispatches ONE of these per org
  * (fire-and-forget). It runs that org's due integration checks in parallel via
- * batchTriggerAndWait, then sends a SINGLE bundled email listing every task that
- * failed this run — instead of one email per failing task.
+ * batchTriggerAndWait, sets each task's status once they all finish, then sends
+ * a SINGLE bundled email listing every task that newly failed.
  *
  * Mirrors the established in-repo nested fan-out pattern (e.g. onboarding's
  * per-org runners that batchTriggerAndWait their work internally).
@@ -257,7 +289,7 @@ export const runOrgIntegrationChecks = task({
       return { organizationId, tasksRun: 0, failedTasks: 0, emailed: false };
     }
 
-    const failedTasks: FailedTaskSummary[] = [];
+    const completedTaskIds = new Set<string>();
 
     for (let i = 0; i < tasks.length; i += CHILD_BATCH_SIZE) {
       const batch = tasks.slice(i, i + CHILD_BATCH_SIZE);
@@ -273,8 +305,17 @@ export const runOrgIntegrationChecks = task({
           },
         })),
       );
-      failedTasks.push(...collectFailedTasks(batchResult.runs));
+      for (const run of batchResult.runs) {
+        if (run.ok && run.output.success)
+          completedTaskIds.add(run.output.taskId);
+      }
     }
+
+    const failedTasks = await applyStatusesAndCollectFailures({
+      organizationId,
+      tasks,
+      completedTaskIds,
+    });
 
     logger.info(
       `Org ${organizationId}: ${failedTasks.length} of ${tasks.length} task(s) transitioned to failed`,
