@@ -6,10 +6,13 @@ updates:
   # npm updater does not read.
   - package-ecosystem: bun
     directory: '/'
+    # Not a bun workspace, so updates to it fail here. It has its own entry below.
+    exclude-paths:
+      - 'apps/mcp-server/**'
     schedule:
       interval: daily
     target-branch: 'main'
-    open-pull-requests-limit: 25
+    open-pull-requests-limit: 3
     # Wait a week before proposing newly published releases. Security updates
     # are not delayed by this.
     cooldown:
@@ -29,6 +32,10 @@ updates:
         patterns:
           - '@tiptap/*'
           - 'prosemirror-*'
+      # These packages depend on each other's exact major version.
+      nestjs:
+        patterns:
+          - '@nestjs/*'
 
   # apps/mcp-server is EXCLUDED from the bun workspace and uses its own npm
   # package-lock.json, so it needs its own Dependabot entry.
@@ -37,7 +44,7 @@ updates:
     schedule:
       interval: daily
     target-branch: 'main'
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     # Wait a week before proposing newly published releases. Security updates
     # are not delayed by this.
     cooldown:
@@ -54,7 +61,7 @@ updates:
     schedule:
       interval: weekly
     target-branch: 'main'
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     # Wait a week before proposing newly published action releases.
     cooldown:
       default-days: 7
