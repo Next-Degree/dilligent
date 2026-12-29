@@ -1,37 +1,53 @@
-import { describe, it, expect } from 'bun:test';
-import { resolveSslConfig } from './ssl-config';
+import { describe, expect, it } from 'bun:test';
+import type { PeerCertificate } from 'node:tls';
+import { resolvePostgresConfig, resolveSslConfig } from './ssl-config';
 
-describe('resolveSslConfig', () => {
-  it('returns undefined for localhost', () => {
-    expect(resolveSslConfig('postgresql://u:p@localhost:5432/x', {})).toBeUndefined();
-  });
+describe('database TLS', () => {
+  for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+    it(`preserves local development on ${host}`, () => {
+      expect(resolveSslConfig(`postgresql://u:p@${host}:5432/db`, {})).toBeUndefined();
+    });
+  }
 
-  it('returns undefined for 127.0.0.1', () => {
-    expect(resolveSslConfig('postgresql://u:p@127.0.0.1:5432/x', {})).toBeUndefined();
-  });
-
-  it('returns undefined for ::1', () => {
-    expect(resolveSslConfig('postgresql://u:p@[::1]:5432/x', {})).toBeUndefined();
-  });
-
-  it('returns rejectUnauthorized:false when PRISMA_ALLOW_INSECURE_TLS=1', () => {
+  it('requires default hostname and chain verification even with the old opt-out', () => {
     expect(
-      resolveSslConfig('postgresql://u:p@db.prod.example.com:5432/x', {
+      resolveSslConfig('postgresql://db.example.com/db', {
         PRISMA_ALLOW_INSECURE_TLS: '1',
       }),
-    ).toEqual({ rejectUnauthorized: false });
+    ).toEqual({ rejectUnauthorized: true });
+    expect(resolveSslConfig('invalid', {})).toEqual({ rejectUnauthorized: true });
   });
 
-  it('returns checkServerIdentity-noop for remote URLs (verified TLS via Node defaults)', () => {
-    const result = resolveSslConfig('postgresql://u:p@db.prod.example.com:5432/x', {});
-    expect(result).toBeDefined();
-    expect(typeof (result as { checkServerIdentity: unknown }).checkServerIdentity).toBe('function');
-    expect((result as { checkServerIdentity: () => undefined }).checkServerIdentity()).toBeUndefined();
+  it('verifies the explicit proxy identity while still requiring the chain', () => {
+    const ssl = resolveSslConfig('postgresql://nlb.example.com/db', {
+      PRISMA_TLS_SERVER_NAME: 'proxy.example.com',
+    });
+    expect(ssl?.rejectUnauthorized).toBe(true);
+    const check = ssl?.checkServerIdentity;
+    if (!check) throw new Error('Expected a hostname verifier');
+    const certificate = { subjectaltname: 'DNS:proxy.example.com' } as PeerCertificate;
+    expect(check('nlb.example.com', certificate)).toBeUndefined();
+    expect(
+      check('nlb.example.com', { subjectaltname: 'DNS:other.example.com' } as PeerCertificate),
+    ).toBeInstanceOf(Error);
   });
 
-  it('treats malformed URLs as remote (defensive)', () => {
-    const result = resolveSslConfig('not-a-valid-url', {});
-    expect(result).toBeDefined();
-    expect(typeof (result as { checkServerIdentity: unknown }).checkServerIdentity).toBe('function');
+  it('preserves the proxy verifier with direct SSL negotiation', () => {
+    const config = resolvePostgresConfig('postgresql://db.example.com/db?sslnegotiation=direct');
+    expect(config).toMatchObject({
+      connectionString: 'postgresql://db.example.com/db',
+      sslnegotiation: 'direct',
+      ssl: { rejectUnauthorized: true },
+    });
+  });
+
+  it('prevents connection string options from replacing the verified TLS config', () => {
+    const result = resolvePostgresConfig(
+      'postgresql://db.example.com/db?ssl=0&sslmode=disable&x=1',
+    );
+    expect(result.connectionString).toBe('postgresql://db.example.com/db?x=1');
+    expect(result.ssl?.rejectUnauthorized).toBe(true);
+    expect(() => resolvePostgresConfig('postgresql://localhost/db?host=remote')).toThrow();
+    expect(() => resolvePostgresConfig('postgresql://remote/db?sslrootcert=file')).toThrow();
   });
 });

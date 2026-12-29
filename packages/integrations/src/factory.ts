@@ -96,8 +96,8 @@ const decryptSettings = async (
 
       // If not encrypted, keep the original value
       decryptedCredentials[key] = String(value ?? '');
-    } catch (error) {
-      console.error(`Error decrypting field ${key}:`, error);
+    } catch {
+      console.error('Unable to decrypt an integration credential field');
     }
   }
 

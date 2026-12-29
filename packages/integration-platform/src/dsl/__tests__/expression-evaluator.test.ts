@@ -82,6 +82,12 @@ describe('evaluateOperator', () => {
     expect(evaluateOperator('matches', 'goodbye', '^hello')).toBe(false);
   });
 
+  it('matches substrings and rejects invalid or oversized expressions', () => {
+    expect(evaluateOperator('matches', 'prefix-123', '[0-9]+')).toBe(true);
+    expect(evaluateOperator('matches', 'test', '[')).toBe(false);
+    expect(evaluateOperator('matches', 'a'.repeat(1025), 'a'.repeat(1025))).toBe(false);
+  });
+
   it('in: checks membership in array', () => {
     expect(evaluateOperator('in', 'high', ['high', 'critical'])).toBe(true);
     expect(evaluateOperator('in', 'low', ['high', 'critical'])).toBe(false);

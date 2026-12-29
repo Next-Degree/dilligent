@@ -2,6 +2,15 @@ name: Build Device Agent Windows
 
 on:
   workflow_call:
+    secrets:
+      ESIGNER_USERNAME:
+        required: false
+      ESIGNER_PASSWORD:
+        required: false
+      ESIGNER_CREDENTIAL_ID:
+        required: false
+      ESIGNER_TOTP_SECRET:
+        required: false
     inputs:
       version:
         required: true

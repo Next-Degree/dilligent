@@ -1,3 +1,4 @@
+import { RE2JS } from 're2js';
 import type { Condition, FieldCondition, ComparisonOperator } from './types';
 
 /**
@@ -92,8 +93,10 @@ export function evaluateOperator(
 
     case 'matches':
       if (typeof fieldValue === 'string' && typeof compareValue === 'string') {
+        // Bound compilation cost and use linear-time matching for provider data.
+        if (compareValue.length > 1024) return false;
         try {
-          return new RegExp(compareValue).test(fieldValue);
+          return RE2JS.compile(compareValue).matcher(fieldValue).find();
         } catch {
           return false;
         }

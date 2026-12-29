@@ -1,60 +1,17 @@
-# Secure RDS TLS — Deploy Checklist
+# Deploying verified Postgres TLS
 
-## Vercel (apps/app and apps/portal)
+**Before deploying**, identify the certificate name for every remote database. The API, app, portal, framework editor client and shared database client require a trusted certificate chain and a matching server identity. The old `PRISMA_ALLOW_INSECURE_TLS` flag no longer disables verification.
 
-**No env var or `outputFileTracingIncludes` config required.** The AWS RDS CA
-bundle is inlined as a TypeScript constant (`RDS_CA_BUNDLE`) and passed
-directly to the Postgres adapter via `ssl.ca`. This works under both Webpack
-and Turbopack since it's just a string the bundler always emits.
+## Configure each environment
 
-Background: `outputFileTracingIncludes` is silently no-op'd under Turbopack
-(`next/dist/build/index.js` line ~1537 gates `collectBuildTraces` on
-`bundler !== Bundler.Turbopack`). All current Vercel deployments use Turbopack
-(metadata `bundler: "turbopack"`), which is why the file-based approach from
-PR #2761 failed in production for app-router page routes.
+1. For direct connections, use a hostname in `DATABASE_URL` that appears on the certificate. Leave `PRISMA_TLS_SERVER_NAME` unset.
+2. For a TCP load balancer that forwards to RDS Proxy, set `PRISMA_TLS_SERVER_NAME` to the exact proxy DNS name from the infrastructure configuration if the frontend hostname differs. Configure this separately for each environment, including Trigger.dev workers. The TCP destination remains unchanged. [Node checks the expected name against the certificate](https://nodejs.org/api/tls.html#tlscheckserveridentityhostname-cert).
+3. If a private CA is required, install its PEM bundle and set `NODE_EXTRA_CA_CERTS` to its path before the Node process starts. Ensure the runtime user can read the file. Remove obsolete paths and any old verification opt-out. The code no longer assumes an inline CA bundle.
+4. Use the URL authority for the host. On remote connections the shared helper strips `ssl` and `sslmode` and rejects URL-based `sslrootcert`, `sslcert` and `sslkey` options. [These can replace the explicit pg SSL configuration](https://node-postgres.com/features/ssl). Check for deployments that require client certificates before rollout. Those require separate adapter configuration.
+5. Local development on localhost, 127.0.0.1 and ::1 keeps its existing URL settings. A Docker service name is a remote host under this policy.
 
-If `NODE_EXTRA_CA_CERTS` is still set as a shared/team Vercel env var,
-**unset it** — when the path doesn't exist on the function, Node logs a
-`Warning: Ignoring extra certs from … load failed: error:80000002:system
-library` for every cold start.
+## Validate before promotion
 
-## Trigger.dev (api and app projects, staging + prod)
-
-The `caBundleExtension` and `NODE_EXTRA_CA_CERTS` setup in `trigger.config.ts`
-remain as-is — Trigger.dev images bake the cert into
-`/app/certs/rds-global-bundle.pem`. The shared `@trycompai/db` client falls
-through to verified TLS via the inline bundle either way.
-
-If `PRISMA_ALLOW_INSECURE_TLS` is still set as a leftover from earlier
-debugging, remove it:
-
-```bash
-bunx trigger.dev@4.6.4 envvars remove PRISMA_ALLOW_INSECURE_TLS --env staging
-bunx trigger.dev@4.6.4 envvars remove PRISMA_ALLOW_INSECURE_TLS --env prod
-```
-
-## API Docker (apps/api)
-
-No action — `apps/api/Dockerfile.multistage` already installs the RDS CA bundle
-and sets `NODE_EXTRA_CA_CERTS` at the system level. `apps/api/prisma/client.ts`
-still consults the env var, which is the correct path for that runtime.
-
-## Downstream consumers (comp-private/apps/enterprise-api, etc.)
-
-After bumping `@trycompai/db` to a version that includes the inline bundle,
-consumers that import `resolveSslConfig` from `@trycompai/db/ssl-config`
-automatically get verified TLS via the inline bundle — no env var required.
-They can drop their own `NODE_EXTRA_CA_CERTS` and `outputFileTracingIncludes`
-on the new version.
-
-## Regenerating the inlined CA bundle
-
-When AWS rotates the RDS CA, replace the PEM and regenerate:
-
-```bash
-# overwrite packages/db/certs/rds-global-bundle.pem with the new bundle
-node packages/db/scripts/generate-ca-bundle-ts.mjs
-```
-
-This rewrites the inlined `rds-ca-bundle.ts` in `packages/db/src` and in each
-app's `prisma/` directory.
+- Build the workspace database package before starting consumers. The Trigger builds must bundle the workspace TLS helper. Update downstream consumers of the published package when a new version is released.
+- In staging, exercise a database-backed API call, app and portal page, and a worker task through the configured proxy. Confirm the database session uses TLS. Verify that a mismatched expected name and an untrusted certificate each fail in isolated tests.
+- Promote one service at a time. Watch for connection and certificate errors. If validation fails, stop promotion and correct the hostname or CA configuration.

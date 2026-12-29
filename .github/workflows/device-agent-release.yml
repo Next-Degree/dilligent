@@ -93,7 +93,12 @@ jobs:
   build-unix:
     needs: detect-version
     uses: ./.github/workflows/device-agent-build-unix.yml
-    secrets: inherit
+    secrets:
+      MAC_CSC_LINK: ${{ github.ref == 'refs/heads/main' && secrets.MAC_CSC_LINK || '' }}
+      MAC_CSC_KEY_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+      APPLE_ID: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_ID || '' }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+      APPLE_TEAM_ID: ${{ github.ref == 'refs/heads/main' && secrets.APPLE_TEAM_ID || '' }}
     with:
       version: ${{ needs.detect-version.outputs.version }}
       portal_url: ${{ needs.detect-version.outputs.portal_url }}
@@ -103,7 +108,11 @@ jobs:
   build-windows:
     needs: detect-version
     uses: ./.github/workflows/device-agent-build-windows.yml
-    secrets: inherit
+    secrets:
+      ESIGNER_USERNAME: ${{ github.ref == 'refs/heads/main' && secrets.ESIGNER_USERNAME || '' }}
+      ESIGNER_PASSWORD: ${{ github.ref == 'refs/heads/main' && secrets.ESIGNER_PASSWORD || '' }}
+      ESIGNER_CREDENTIAL_ID: ${{ github.ref == 'refs/heads/main' && secrets.ESIGNER_CREDENTIAL_ID || '' }}
+      ESIGNER_TOTP_SECRET: ${{ github.ref == 'refs/heads/main' && secrets.ESIGNER_TOTP_SECRET || '' }}
     with:
       version: ${{ needs.detect-version.outputs.version }}
       portal_url: ${{ needs.detect-version.outputs.portal_url }}

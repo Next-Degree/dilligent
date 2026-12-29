@@ -16,21 +16,6 @@ vi.mock('@/hooks/use-tasks-api', () => ({
   })),
 }));
 
-// Mock UI components to simplify rendering
-vi.mock('@trycompai/ui/button', () => ({
-  Button: ({ children, ...props }: React.PropsWithChildren<Record<string, unknown>>) => (
-    <button {...props}>{children}</button>
-  ),
-}));
-vi.mock('@trycompai/ui/dialog', () => ({
-  Dialog: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
-  DialogContent: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
-  DialogDescription: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
-  DialogFooter: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
-  DialogHeader: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
-  DialogTitle: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
-}));
-
 import { useTaskAttachments } from '@/hooks/use-tasks-api';
 import { TaskBody } from './TaskBody';
 

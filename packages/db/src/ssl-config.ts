@@ -1,37 +1,56 @@
-export type SslConfig =
-  | undefined
-  | { checkServerIdentity: () => undefined }
-  | { rejectUnauthorized: false };
+import { checkServerIdentity } from 'node:tls';
 
-const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1']);
+export type SslConfig =
+  | {
+      rejectUnauthorized: true;
+      checkServerIdentity?: typeof checkServerIdentity;
+    }
+  | undefined;
+
+const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 function isLocalhostUrl(connectionString: string): boolean {
   try {
-    const { hostname } = new URL(connectionString);
-    const stripped = hostname.replace(/^\[/, '').replace(/\]$/, '');
-    return LOCAL_HOSTNAMES.has(stripped);
+    const url = new URL(connectionString);
+    return !url.searchParams.has('host') && localHosts.has(url.hostname);
   } catch {
-    // Malformed URL — be conservative and treat as remote so we don't
-    // accidentally disable TLS verification.
     return false;
   }
 }
 
+// Keep the published helper's existing call signature for downstream clients.
 export function resolveSslConfig(
   databaseUrl: string,
   env: Partial<NodeJS.ProcessEnv> = process.env,
 ): SslConfig {
   if (isLocalhostUrl(databaseUrl)) return undefined;
-  if (env.PRISMA_ALLOW_INSECURE_TLS === '1') return { rejectUnauthorized: false };
-  // Verified TLS via Node's default trust store, which includes Amazon Root
-  // CA 1 — where AWS RDS Proxy chains terminate. Hostname check is skipped
-  // because connections traverse an AWS NLB whose hostname isn't in the RDS
-  // Proxy cert's SAN list; the chain check still rejects forged or wrong-CA
-  // certs.
-  //
-  // Previously this returned `{ ca: RDS_CA_BUNDLE, ... }` — but `ssl.ca`
-  // *replaces* Node's trust store rather than augmenting it, and the bundle
-  // only contains regional RDS CAs (not Amazon Root CA 1), so RDS Proxy
-  // chain validation failed at runtime (P1011 / TlsConnectionError).
-  return { checkServerIdentity: () => undefined };
+  const expectedHost = env.PRISMA_TLS_SERVER_NAME?.trim();
+  if (!expectedHost) return { rejectUnauthorized: true };
+
+  // pg sets SNI to the connection host. A TCP load balancer can forward to
+  // a proxy whose certificate names the proxy instead of the load balancer.
+  return {
+    rejectUnauthorized: true,
+    checkServerIdentity: (_host, cert) => checkServerIdentity(expectedHost, cert),
+  };
+}
+
+export function resolvePostgresConfig(databaseUrl: string) {
+  const url = new URL(databaseUrl);
+  if (url.searchParams.has('host')) throw new Error('Set the database host in the URL authority');
+  const ssl = resolveSslConfig(databaseUrl);
+  if (!ssl) return { connectionString: databaseUrl, ssl };
+
+  // pg-connection-string can replace the entire ssl object when parsing these options.
+  for (const key of ['sslcert', 'sslkey', 'sslrootcert']) {
+    if (url.searchParams.has(key)) throw new Error(`Unsupported database URL option: ${key}`);
+  }
+  url.searchParams.delete('ssl');
+  url.searchParams.delete('sslmode');
+  // In a URL, pg converts direct negotiation to ssl=true, losing the proxy verifier.
+  if (url.searchParams.get('sslnegotiation') === 'direct') {
+    url.searchParams.delete('sslnegotiation');
+    return { connectionString: url.toString(), ssl, sslnegotiation: 'direct' as const };
+  }
+  return { connectionString: url.toString(), ssl };
 }
