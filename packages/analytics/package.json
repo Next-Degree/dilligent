@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "dependencies": {
     "next": "^16.5.3",
-    "posthog-js": "^1.467.3",
-    "posthog-node": "^6.13.3",
+    "posthog-js": "^1.467.14",
+    "posthog-node": "^6.13.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
