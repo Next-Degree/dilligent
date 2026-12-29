@@ -29,6 +29,7 @@ function buildVendor(
     updatedAt: new Date('2026-02-02T00:00:00Z'),
     assignee: { user: { name: 'Grace Hopper', email: 'grace@example.com' } },
     owner: null,
+    tasks: [],
     ...overrides,
   };
 }
@@ -82,10 +83,23 @@ describe('toVendorCsvRow', () => {
       'Residual likelihood',
       'Residual impact',
       'Residual level',
+      'Current level',
     ] as const) {
       expect(cell(row, header)).toBe('');
     }
     expect(row).toHaveLength(VENDOR_CSV_HEADERS.length);
+  });
+
+  it('computes the current level from linked task progress', () => {
+    // Transfer with no linked work stays at inherent: 25 -> score 10.
+    const noTasks = toVendorCsvRow(buildVendor({ status: 'assessed' }));
+    expect(cell(noTasks, 'Current level')).toBe('Very high');
+
+    // All tasks done: target very_likely (5) x major (4) = 20 -> score 8.
+    const done = toVendorCsvRow(
+      buildVendor({ status: 'assessed', tasks: [{ status: 'done' }] }),
+    );
+    expect(cell(done, 'Current level')).toBe('High');
   });
 
   it('still rates a vendor whose assessment is in progress', () => {

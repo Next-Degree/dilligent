@@ -5,7 +5,11 @@ import {
   vendorDeliveryModelLabel,
   vendorFunctionLabel,
 } from '@trycompai/utils/vendors';
-import { UNRATED_CELLS, ratingCells } from '../../risks/export/rating-cells';
+import {
+  UNRATED_CELLS,
+  currentLevelCell,
+  ratingCells,
+} from '../../risks/export/rating-cells';
 import type { CsvCell } from '../../utils/csv';
 import {
   MEMBER_NAME_EMAIL_SELECT,
@@ -40,6 +44,7 @@ export const VENDOR_CSV_HEADERS = [
   'Residual likelihood',
   'Residual impact',
   'Residual level',
+  'Current level',
   'Treatment strategy',
   'Treatment description',
   'Created',
@@ -68,6 +73,7 @@ export const VENDOR_CSV_SELECT = {
   updatedAt: true,
   assignee: MEMBER_NAME_EMAIL_SELECT,
   owner: MEMBER_NAME_EMAIL_SELECT,
+  tasks: { select: { status: true } },
 } satisfies Prisma.VendorSelect;
 
 export type VendorCsvSource = Prisma.VendorGetPayload<{
@@ -119,6 +125,14 @@ export function toVendorCsvRow(vendor: VendorCsvSource): CsvCell[] {
           impact: vendor.residualImpact,
         })
       : UNRATED_CELLS),
+    isAssessed
+      ? currentLevelCell({
+          likelihood: vendor.inherentProbability,
+          impact: vendor.inherentImpact,
+          strategy: vendor.treatmentStrategy,
+          tasks: vendor.tasks,
+        })
+      : '',
     humanizeEnum(vendor.treatmentStrategy),
     vendor.treatmentStrategyDescription ?? '',
     toIsoDate(vendor.createdAt),

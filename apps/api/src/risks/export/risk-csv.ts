@@ -6,7 +6,7 @@ import {
   memberDisplayName,
   toIsoDate,
 } from '../../utils/export-cells';
-import { ratingCells } from './rating-cells';
+import { currentLevelCell, ratingCells } from './rating-cells';
 
 /** Columns of the risk register CSV, in order. */
 export const RISK_CSV_HEADERS = [
@@ -24,6 +24,7 @@ export const RISK_CSV_HEADERS = [
   'Residual likelihood',
   'Residual impact',
   'Residual level',
+  'Current level',
   'Treatment strategy',
   'Treatment description',
   'Created',
@@ -46,6 +47,7 @@ export const RISK_CSV_SELECT = {
   createdAt: true,
   updatedAt: true,
   assignee: MEMBER_NAME_EMAIL_SELECT,
+  tasks: { select: { status: true } },
 } satisfies Prisma.RiskSelect;
 
 export type RiskCsvSource = Prisma.RiskGetPayload<{
@@ -66,6 +68,12 @@ export function toRiskCsvRow(risk: RiskCsvSource): CsvCell[] {
     ...ratingCells({
       likelihood: risk.residualLikelihood,
       impact: risk.residualImpact,
+    }),
+    currentLevelCell({
+      likelihood: risk.likelihood,
+      impact: risk.impact,
+      strategy: risk.treatmentStrategy,
+      tasks: risk.tasks,
     }),
     humanizeEnum(risk.treatmentStrategy),
     risk.treatmentStrategyDescription ?? '',
