@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractOrgFrameworkTypes } from './use-findings-api';
+import { extractFrameworkInstanceIds, extractOrgFrameworkTypes } from './use-findings-api';
 
 // Mirrors the wrapped shape useApiSWR returns: { data: <API response> }.
 // The list endpoint at /v1/frameworks returns { data: [...], count, ... }.
@@ -119,5 +119,30 @@ describe('extractOrgFrameworkTypes', () => {
       data: [{ framework: { name: 'HIPAA' } }],
     });
     expect(result).toEqual(['hipaa']);
+  });
+});
+
+describe('extractFrameworkInstanceIds', () => {
+  const payload = {
+    data: {
+      data: [
+        { id: 'frm_soc', framework: { name: 'SOC 2' } },
+        { id: 'frm_iso_2013', framework: { name: 'ISO/IEC 27001:2013' } },
+        { id: 'frm_iso_2022', framework: { name: 'ISO 27001' } },
+        { id: 'frm_custom', framework: null, customFramework: { name: 'Internal' } },
+      ],
+    },
+  };
+
+  it('returns every instance that maps to the type', () => {
+    expect(extractFrameworkInstanceIds({ payload, type: 'iso27001' })).toEqual([
+      'frm_iso_2013',
+      'frm_iso_2022',
+    ]);
+  });
+
+  it('returns nothing when the org lacks the framework or it is still loading', () => {
+    expect(extractFrameworkInstanceIds({ payload, type: 'hipaa' })).toEqual([]);
+    expect(extractFrameworkInstanceIds({ payload: undefined, type: 'soc2' })).toEqual([]);
   });
 });

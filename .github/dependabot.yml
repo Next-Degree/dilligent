@@ -1,5 +1,61 @@
 version: 2
 updates:
+  # Root bun workspace (covers apps/*, apps/browser-extension/*, packages/*
+  # via bun workspaces — all resolve into the root bun.lock). Declared as the
+  # `bun` ecosystem, not `npm`: the only root lockfile is bun.lock, which the
+  # npm updater does not read.
+  - package-ecosystem: bun
+    directory: '/'
+    # Not a bun workspace, so updates to it fail here. It has its own entry below.
+    exclude-paths:
+      - 'apps/mcp-server/**'
+    schedule:
+      interval: daily
+    target-branch: 'main'
+    open-pull-requests-limit: 3
+    # Wait a week before proposing newly published releases. Security updates
+    # are not delayed by this.
+    cooldown:
+      default-days: 7
+    groups:
+      # Group minor/patch security bumps so the bot opens one PR instead of
+      # dozens, keeping the queue manageable.
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+        update-types:
+          - patch
+          - minor
+      # Keep the design-system and tiptap pins grouped to avoid lockfile churn.
+      tiptap:
+        patterns:
+          - '@tiptap/*'
+          - 'prosemirror-*'
+      # These packages depend on each other's exact major version.
+      nestjs:
+        patterns:
+          - '@nestjs/*'
+
+  # apps/mcp-server is EXCLUDED from the bun workspace and uses its own npm
+  # package-lock.json, so it needs its own Dependabot entry.
+  - package-ecosystem: npm
+    directory: '/apps/mcp-server'
+    schedule:
+      interval: daily
+    target-branch: 'main'
+    open-pull-requests-limit: 3
+    # Wait a week before proposing newly published releases. Security updates
+    # are not delayed by this.
+    cooldown:
+      default-days: 7
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
+  # GitHub Actions workflows (actions/* bumps — e.g. upload/download-artifact).
   - package-ecosystem: github-actions
     directory: '/'
     schedule:
@@ -9,9 +65,3 @@ updates:
     # Wait a week before proposing newly published action releases.
     cooldown:
       default-days: 7
-  - package-ecosystem: bun
-    directory: '/'
-    schedule:
-      interval: daily
-    target-branch: 'main'
-    open-pull-requests-limit: 3

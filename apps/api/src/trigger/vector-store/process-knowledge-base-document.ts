@@ -4,8 +4,7 @@ import { db } from '@db';
 import { createS3Client } from '@/app/create-s3-client';
 import { batchUpsertEmbeddings } from '@/vector-store/lib/core/upsert-embedding';
 import { chunkText } from '@/vector-store/lib/utils/chunk-text';
-import { findEmbeddingsForSource } from '@/vector-store/lib/core/find-existing-embeddings';
-import { vectorIndex } from '@/vector-store/lib/core/client';
+import { deleteSourceEmbeddings } from '@/vector-store/lib/core/delete-embeddings';
 import { extractContentFromFile } from './helpers/extract-content-from-file';
 
 /**
@@ -133,30 +132,12 @@ export const processKnowledgeBaseDocumentTask = task({
         contentLength: content.length,
       });
 
-      // Delete existing embeddings for this document (if any)
-      const existingEmbeddings = await findEmbeddingsForSource(
-        document.id,
-        'knowledge_base_document',
-        payload.organizationId,
-      );
-
-      if (existingEmbeddings.length > 0) {
-        if (vectorIndex) {
-          const idsToDelete = existingEmbeddings.map((e) => e.id);
-          try {
-            await vectorIndex.delete(idsToDelete);
-            logger.info('Deleted existing embeddings', {
-              documentId: document.id,
-              deletedCount: idsToDelete.length,
-            });
-          } catch (error) {
-            logger.warn('Failed to delete existing embeddings', {
-              documentId: document.id,
-              error: error instanceof Error ? error.message : 'Unknown error',
-            });
-          }
-        }
-      }
+      // Delete every existing chunk of this document before re-embedding
+      await deleteSourceEmbeddings({
+        organizationId: payload.organizationId,
+        sourceType: 'knowledge_base_document',
+        sourceId: document.id,
+      });
 
       // Chunk content for embedding
       const chunks = chunkText(content, 500, 50);

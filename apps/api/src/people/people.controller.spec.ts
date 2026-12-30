@@ -7,6 +7,7 @@ import type { AuthContext } from '../auth/types';
 import { HybridAuthGuard } from '../auth/hybrid-auth.guard';
 import { PermissionGuard } from '../auth/permission.guard';
 import { PeopleController } from './people.controller';
+import { describeMemberNameChange } from './utils/member-name-change';
 import { BadRequestException } from '@nestjs/common';
 
 // Mock @db to avoid PrismaClient initialization in controller tests
@@ -64,6 +65,10 @@ jest.mock('@trycompai/auth', () => ({
   BUILT_IN_ROLE_PERMISSIONS: {},
 }));
 
+jest.mock('./utils/member-name-change', () => ({
+  describeMemberNameChange: jest.fn(),
+}));
+
 describe('PeopleController', () => {
   let controller: PeopleController;
   let peopleService: jest.Mocked<PeopleService>;
@@ -74,6 +79,7 @@ describe('PeopleController', () => {
     create: jest.fn(),
     bulkCreate: jest.fn(),
     updateById: jest.fn(),
+    reactivateById: jest.fn(),
     deleteById: jest.fn(),
     unlinkDevice: jest.fn(),
     removeHostById: jest.fn(),
@@ -293,6 +299,10 @@ describe('PeopleController', () => {
         user: { name: 'Alice', email: 'alice@test.com' },
       };
       mockPeopleService.findById.mockResolvedValue(person);
+      jest.mocked(describeMemberNameChange).mockResolvedValue({
+        canRename: false,
+        renameBlockedReason: 'shared',
+      });
 
       const result = await controller.getPersonById(
         'mem_1',
@@ -302,6 +312,17 @@ describe('PeopleController', () => {
 
       expect(result).toMatchObject(person);
       expect(result.authType).toBe('session');
+      expect(result).toMatchObject({
+        canRename: false,
+        renameBlockedReason: 'shared',
+      });
+      expect(describeMemberNameChange).toHaveBeenCalledWith(
+        expect.objectContaining({
+          organizationId: 'org_123',
+          targetMember: person,
+          actor: expect.objectContaining({ userId: 'usr_123' }),
+        }),
+      );
       expect(peopleService.findById).toHaveBeenCalledWith('mem_1', 'org_123');
     });
   });
@@ -324,7 +345,7 @@ describe('PeopleController', () => {
         'mem_1',
         'org_123',
         dto,
-        'usr_123',
+        expect.objectContaining({ userId: 'usr_123' }),
       );
     });
 
@@ -342,7 +363,31 @@ describe('PeopleController', () => {
         'mem_1',
         'org_123',
         { backgroundCheckExempt: true },
-        'usr_123',
+        expect.objectContaining({ userId: 'usr_123' }),
+      );
+    });
+  });
+
+  describe('reactivateMember', () => {
+    it('passes the caller identity so reinstatement is ceiling-checked', async () => {
+      mockPeopleService.reactivateById.mockResolvedValue({
+        id: 'mem_1',
+        user: { name: 'Alice' },
+      });
+
+      const result = await controller.reactivateMember(
+        'mem_1',
+        'org_123',
+        mockAuthContext,
+      );
+
+      expect(result).toMatchObject({ id: 'mem_1' });
+      expect(peopleService.reactivateById).toHaveBeenCalledWith(
+        expect.objectContaining({
+          memberId: 'mem_1',
+          organizationId: 'org_123',
+          actor: expect.objectContaining({ userId: 'usr_123' }),
+        }),
       );
     });
   });
@@ -377,7 +422,12 @@ describe('PeopleController', () => {
       };
       mockPeopleService.deleteById.mockResolvedValue(deleteResult);
 
-      await controller.deleteMember('mem_1', 'org_123', mockAuthContext, 'true');
+      await controller.deleteMember(
+        'mem_1',
+        'org_123',
+        mockAuthContext,
+        'true',
+      );
 
       expect(peopleService.deleteById).toHaveBeenCalledWith(
         'mem_1',

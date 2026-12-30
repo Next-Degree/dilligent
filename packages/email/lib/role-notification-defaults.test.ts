@@ -63,7 +63,7 @@ function createSingleDb({
         role: 'user',
       }),
     },
-    member: { findMany: vi.fn().mockResolvedValue([{ role }]) },
+    member: { findMany: vi.fn().mockResolvedValue([{ role, deactivated: false, isActive: true }]) },
     roleNotificationSetting: { findMany: vi.fn().mockResolvedValue(roleSettings) },
   };
 }
@@ -124,7 +124,9 @@ describe('getUnsubscribedEmails: weekly digest', () => {
           })),
         ),
       },
-      member: { findMany: vi.fn().mockResolvedValue(members) },
+      member: { findMany: vi.fn().mockResolvedValue(
+          members.map((m) => ({ ...m, deactivated: false, isActive: true })),
+        ) },
       roleNotificationSetting: { findMany: vi.fn().mockResolvedValue(roleSettings) },
     };
   }

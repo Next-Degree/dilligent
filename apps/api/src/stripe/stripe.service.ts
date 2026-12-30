@@ -11,7 +11,7 @@ export class StripeService {
     const secretKey = process.env.STRIPE_SECRET_KEY;
     if (secretKey) {
       this.client = new Stripe(secretKey, {
-        apiVersion: '2026-11-18.endive',
+        apiVersion: '2026-12-16.endive',
       });
     } else {
       this.logger.warn('STRIPE_SECRET_KEY not set — Stripe billing disabled');

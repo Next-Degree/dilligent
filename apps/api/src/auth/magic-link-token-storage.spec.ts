@@ -27,6 +27,14 @@ jest.mock('../email/templates/invite-member', () => ({
   InviteEmail: jest.fn(),
 }));
 jest.mock('@db', () => ({ db: {} }));
+jest.mock('better-auth/social-providers', () => ({
+  github: jest.fn(),
+  google: jest.fn(),
+  microsoft: jest.fn(),
+}));
+jest.mock('./mcp-oauth-plugin', () => ({
+  buildMcpOAuthPlugins: jest.fn(() => []),
+}));
 jest.mock('better-auth', () => ({ betterAuth: mockBetterAuth }));
 jest.mock('better-auth/adapters/prisma', () => ({
   prismaAdapter: jest.fn(() => ({})),

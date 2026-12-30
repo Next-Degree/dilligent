@@ -67,6 +67,10 @@ jobs:
           AUTO_UPDATE_URL: ${{ inputs.auto_update_url }}
         run: bun run package:win
 
+      - name: Verify Electron fuses
+        shell: bash
+        run: node scripts/electron-fuses.js verify "release/win-unpacked/Dilligent Device Agent.exe"
+
       # Production requires signing unless the ALLOW_UNSIGNED_WINDOWS_RELEASE repository
       # variable is 'true'. That is a stopgap until SSL.com eSigner credentials exist:
       # unsigned installers trigger SmartScreen "unknown publisher" warnings.
@@ -101,6 +105,22 @@ jobs:
           distribution: 'corretto'
           java-version: '11'
 
+      # Runs without signing secrets so a mismatched archive stops the job first.
+      - name: Download and verify SSL.com CodeSignTool
+        if: steps.win_signing.outputs.available == 'true'
+        shell: powershell
+        working-directory: packages/device-agent/release
+        env:
+          # SHA-256 of CodeSignTool-v1.3.0-windows.zip. Change only with a reviewed upgrade.
+          CODESIGNTOOL_SHA256: e22094505decbe622afe5b0c27abc618ed2ba179bd94f3450490352399d5ef2a
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/SSLcom/CodeSignTool/releases/download/v1.3.0/CodeSignTool-v1.3.0-windows.zip" -OutFile "codesigntool.zip"
+          $actualSha256 = (Get-FileHash -Algorithm SHA256 -Path "codesigntool.zip").Hash
+          if ($actualSha256 -ne $env:CODESIGNTOOL_SHA256) {
+            throw "CodeSignTool archive SHA-256 $actualSha256 does not match the pinned digest"
+          }
+          Expand-Archive -Path "codesigntool.zip" -DestinationPath "codesigntool"
+
       - name: Sign Windows EXE with SSL.com CodeSignTool
         if: steps.win_signing.outputs.available == 'true'
         shell: powershell
@@ -111,9 +131,6 @@ jobs:
           ESIGNER_CREDENTIAL_ID: ${{ secrets.ESIGNER_CREDENTIAL_ID }}
           ESIGNER_TOTP_SECRET: ${{ secrets.ESIGNER_TOTP_SECRET }}
         run: |
-          Invoke-WebRequest -Uri "https://github.com/SSLcom/CodeSignTool/releases/download/v1.3.0/CodeSignTool-v1.3.0-windows.zip" -OutFile "codesigntool.zip"
-          Expand-Archive -Path "codesigntool.zip" -DestinationPath "codesigntool"
-
           $jar = Get-ChildItem -Path "codesigntool" -Recurse -Filter "code_sign_tool-*.jar" | Select-Object -First 1
           if (-not $jar) { throw "CodeSignTool jar not found" }
           Write-Host "Found CodeSignTool jar at: $($jar.FullName)"

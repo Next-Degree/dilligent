@@ -29,6 +29,7 @@ services:
       dockerfile: apps/app/Dockerfile
       args:
         NEXT_PUBLIC_BETTER_AUTH_URL: ${BETTER_AUTH_URL}
+        NEXT_PUBLIC_LOGO_DEV_TOKEN: ${NEXT_PUBLIC_LOGO_DEV_TOKEN:-}
     ports:
       - '3000:3000'
     env_file:

@@ -5,11 +5,15 @@ jest.mock('@db', () => ({
   db: {
     task: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
     },
     organization: {
       findUnique: jest.fn(),
+    },
+    frameworkInstance: {
+      findMany: jest.fn(),
     },
     member: {
       findFirst: jest.fn(),
@@ -77,7 +81,7 @@ const existing = (
   ...overrides,
 });
 
-describe('TasksService approval gating', () => {
+describe('TasksService', () => {
   let service: TasksService;
 
   const notifier = {
@@ -99,6 +103,41 @@ describe('TasksService approval gating', () => {
     memberFindFirst.mockResolvedValue({ id: 'mem_actor', user: { role: 'owner' } });
     taskUpdate.mockResolvedValue({ id: TASK_ID });
     auditLogCreate.mockResolvedValue({});
+  });
+
+  describe('getTasks', () => {
+    const taskFindMany = db.task.findMany as jest.Mock;
+
+    beforeEach(() => {
+      taskFindMany.mockResolvedValue([]);
+      (db.frameworkInstance.findMany as jest.Mock).mockResolvedValue([]);
+    });
+
+    it('returns every task in the org when no framework is given', async () => {
+      await service.getTasks(ORG_ID);
+
+      expect(taskFindMany.mock.calls[0][0].where).toEqual({
+        organizationId: ORG_ID,
+        archivedAt: null,
+      });
+    });
+
+    it('narrows by framework without dropping org or assignment scoping', async () => {
+      await service.getTasks(
+        ORG_ID,
+        { assigneeId: 'mem_1' },
+        { frameworkInstanceIds: ['frm_1', 'frm_2'] },
+      );
+
+      expect(taskFindMany.mock.calls[0][0].where).toEqual({
+        organizationId: ORG_ID,
+        archivedAt: null,
+        assigneeId: 'mem_1',
+        frameworkControlLinks: {
+          some: { frameworkInstanceId: { in: ['frm_1', 'frm_2'] } },
+        },
+      });
+    });
   });
 
   const lastUpdateData = () => taskUpdate.mock.calls[0][0].data;

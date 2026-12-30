@@ -51,7 +51,7 @@ function createSingleDb({ isInternal, role }: { isInternal: boolean; role: strin
         role,
       }),
     },
-    member: { findMany: vi.fn().mockResolvedValue([{ role: 'owner' }]) },
+    member: { findMany: vi.fn().mockResolvedValue([{ role: 'owner', deactivated: false, isActive: true }]) },
     roleNotificationSetting: { findMany: vi.fn().mockResolvedValue([]) },
     organization: orgLookup(isInternal),
   };
@@ -67,7 +67,7 @@ describe('isUserUnsubscribed: platform admins', () => {
 
   it('still applies role settings to a platform admin in an internal org', async () => {
     const db = createSingleDb({ isInternal: true, role: 'admin' });
-    db.member.findMany.mockResolvedValue([{ role: 'employee' }]);
+    db.member.findMany.mockResolvedValue([{ role: 'employee', deactivated: false, isActive: true }]);
     expect(await isUserUnsubscribed(db, 'staff@example.test', 'weeklyTaskDigest', ORG_ID)).toBe(
       true,
     );
@@ -118,7 +118,7 @@ describe('getUnsubscribedEmails: platform admins', () => {
       member: {
         findMany: vi
           .fn()
-          .mockResolvedValue(users.map((u) => ({ role: 'owner', user: { email: u.email } }))),
+          .mockResolvedValue(users.map((u) => ({ role: 'owner', deactivated: false, isActive: true, user: { email: u.email } }))),
       },
       roleNotificationSetting: { findMany: vi.fn().mockResolvedValue([]) },
       organization: orgLookup(isInternal),

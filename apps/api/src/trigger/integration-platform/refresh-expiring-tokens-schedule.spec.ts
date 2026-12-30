@@ -19,16 +19,14 @@ jest.mock('./ensure-valid-credentials', () => ({
   requestValidCredentials: jest.fn(),
 }));
 
-// `schedules.task` is mocked to return its config, so the exported task is the
-// config object at runtime even though the SDK types it as a `Task`.
-const runSchedule = (payload: { timestamp: string; lastTimestamp: null }) =>
-  (
-    refreshExpiringTokensSchedule as unknown as {
-      run: (payload: unknown) => Promise<{ refreshed: number }>;
-    }
-  ).run(payload);
-
 describe('refreshExpiringTokensSchedule', () => {
+  // schedules.task is mocked to return its config, so the task exposes run().
+  const scheduleTask = refreshExpiringTokensSchedule as unknown as {
+    run: (payload: {
+      timestamp: string;
+      lastTimestamp: null;
+    }) => Promise<{ refreshed: number }>;
+  };
   const nowMs = Date.parse('2026-04-24T00:00:00.000Z');
   const lookaheadMs = 24 * 60 * 60 * 1000;
 
@@ -70,7 +68,7 @@ describe('refreshExpiringTokensSchedule', () => {
       connectionWithLatestExpiringSoon,
     ]);
 
-    const result = await runSchedule({
+    const result = await scheduleTask.run({
       timestamp: new Date(nowMs).toISOString(),
       lastTimestamp: null,
     });
@@ -98,7 +96,7 @@ describe('refreshExpiringTokensSchedule', () => {
       connectionLatestValid,
     ]);
 
-    const result = await runSchedule({
+    const result = await scheduleTask.run({
       timestamp: new Date(nowMs).toISOString(),
       lastTimestamp: null,
     });

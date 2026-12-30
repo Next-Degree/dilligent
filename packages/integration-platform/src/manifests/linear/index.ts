@@ -9,6 +9,7 @@
  * API Documentation: https://developers.linear.app/docs
  */
 
+import { logoDevUrl } from '../../logo';
 import type { IntegrationManifest } from '../../types';
 import { employeeAccessCheck } from './checks';
 
@@ -17,7 +18,9 @@ export const linearManifest: IntegrationManifest = {
   name: 'Linear',
   description: 'Linear project and issue tracking for software teams',
   category: 'Development',
-  logoUrl: 'https://img.logo.dev/linear.app?token=pk_AZatYxV5QDSfWpRDaBxzRQ',
+  get logoUrl() {
+    return logoDevUrl({ domain: 'linear.app' });
+  },
   docsUrl: 'https://developers.linear.app/docs',
   isActive: true,
 

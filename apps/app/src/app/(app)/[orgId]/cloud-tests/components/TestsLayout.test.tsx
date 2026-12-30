@@ -6,18 +6,13 @@ import {
   ADMIN_PERMISSIONS,
   AUDITOR_PERMISSIONS,
 } from '@/test-utils/mocks/permissions';
-import type { Provider } from '../types';
 
-/**
- * TestsLayout calls useSWR twice — findings first, then providers — and both
- * responses share this envelope. Findings stay empty here, so typing the rows
- * as Provider[] covers both calls.
- */
-type MockSwrResult = {
-  data: { data: { data: Provider[]; count: number } };
-  mutate: () => void;
-  isValidating: boolean;
-};
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => '/org_123/cloud-tests',
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({ orgId: 'org_123' }),
+}));
 
 // Mock usePermissions
 vi.mock('@/hooks/use-permissions', () => ({
@@ -28,7 +23,12 @@ vi.mock('@/hooks/use-permissions', () => ({
 }));
 
 // Mock useApi hook
-const mockUseSWR = vi.fn<() => MockSwrResult>(() => ({
+type MockSwrResult = {
+  data: { data: { data: unknown[]; count: number } };
+  mutate: ReturnType<typeof vi.fn>;
+  isValidating: boolean;
+};
+const mockUseSWR = vi.fn((): MockSwrResult => ({
   data: { data: { data: [], count: 0 } },
   mutate: vi.fn(),
   isValidating: false,
@@ -132,17 +132,18 @@ vi.mock('sonner', () => ({
 }));
 
 import { TestsLayout } from './TestsLayout';
+import type { Provider } from '../types';
 
 const mockProvider: Provider = {
   id: 'conn-1',
+  organizationId: 'org_123',
+  createdAt: new Date('2024-01-01'),
+  updatedAt: new Date('2024-01-01'),
   integrationId: 'aws',
   name: 'AWS',
   displayName: 'AWS Production',
-  organizationId: 'org_123',
   status: 'active',
   lastRunAt: new Date('2024-01-01'),
-  createdAt: new Date('2024-01-01'),
-  updatedAt: new Date('2024-01-01'),
   isLegacy: false,
   supportsMultipleConnections: false,
   requiredVariables: [],

@@ -29,6 +29,7 @@ jest.mock('@db', () => ({
       findFirst: jest.fn(),
       findMany: jest.fn(),
       update: jest.fn(),
+      count: jest.fn(),
     },
     task: {
       findMany: jest.fn(),
@@ -107,7 +108,10 @@ jest.mock('@trycompai/email', () => ({
 jest.mock('./utils/member-validator');
 jest.mock('./utils/member-queries');
 jest.mock('./utils/login-email-change');
+jest.mock('./utils/cancel-removed-member-invitations');
+jest.mock('./utils/member-name-change');
 
+import { authorizeMemberNameChange } from './utils/member-name-change';
 import { db, Prisma } from '@db';
 import {
   notifyLoginEmailChanged,
@@ -261,6 +265,68 @@ describe('PeopleService', () => {
       );
     });
 
+    describe('user active in another organization', () => {
+      const ownerContext = {
+        organizationId: 'org_123',
+        authType: 'session' as const,
+        isApiKey: false,
+        isPlatformAdmin: false,
+        userId: 'usr_caller',
+        userRoles: ['owner'],
+      };
+
+      beforeEach(() => {
+        (MemberValidator.validateOrganization as jest.Mock).mockResolvedValue(
+          undefined,
+        );
+        (MemberValidator.validateUser as jest.Mock).mockResolvedValue(
+          undefined,
+        );
+        (MemberValidator.validateUserNotMember as jest.Mock).mockResolvedValue(
+          undefined,
+        );
+        (
+          MemberValidator.validateUserNotInOtherOrganization as jest.Mock
+        ).mockRejectedValueOnce(
+          new BadRequestException('belongs to another organization'),
+        );
+        jest
+          .mocked(db.member)
+          .findFirst.mockImplementation(
+            jest.fn().mockResolvedValue({ role: 'owner' }),
+          );
+      });
+
+      it('create refuses and adds no member', async () => {
+        await expect(
+          service.create({
+            organizationId: 'org_123',
+            createData: { userId: 'usr_elsewhere', role: 'employee' },
+            authContext: ownerContext,
+          }),
+        ).rejects.toThrow(BadRequestException);
+        expect(
+          MemberValidator.validateUserNotInOtherOrganization,
+        ).toHaveBeenCalledWith('usr_elsewhere', 'org_123');
+        expect(MemberQueries.createMember).not.toHaveBeenCalled();
+      });
+
+      it('bulkCreate reports the user as failed and adds no member', async () => {
+        const result = await service.bulkCreate({
+          organizationId: 'org_123',
+          bulkCreateData: {
+            members: [{ userId: 'usr_elsewhere', role: 'employee' }],
+          },
+          authContext: ownerContext,
+        });
+
+        expect(result.errors).toEqual([
+          expect.objectContaining({ index: 0, userId: 'usr_elsewhere' }),
+        ]);
+        expect(MemberQueries.createMember).not.toHaveBeenCalled();
+      });
+    });
+
     it('should throw when user is already a member', async () => {
       (MemberValidator.validateOrganization as jest.Mock).mockResolvedValue(
         undefined,
@@ -339,7 +405,7 @@ describe('PeopleService', () => {
         'mem_1',
         'org_123',
         updateData as any,
-        'usr_caller',
+        { userId: 'usr_caller' },
       );
 
       expect(result).toEqual(updatedMember);
@@ -348,6 +414,52 @@ describe('PeopleService', () => {
         'org_123',
         updateData,
       );
+    });
+
+    describe('name change', () => {
+      const existingMember = {
+        id: 'mem_1',
+        userId: 'usr_target',
+        role: 'employee',
+        isActive: true,
+        deactivated: false,
+      };
+
+      beforeEach(() => {
+        (MemberValidator.validateOrganization as jest.Mock).mockResolvedValue(
+          undefined,
+        );
+        (MemberValidator.validateMemberExists as jest.Mock).mockResolvedValue(
+          existingMember,
+        );
+      });
+
+      // User.name is global; one tenant must not rewrite a shared account's name.
+      it('checks the name change and writes nothing when it is refused', async () => {
+        (authorizeMemberNameChange as jest.Mock).mockRejectedValueOnce(
+          new ForbiddenException('shared'),
+        );
+
+        await expect(
+          service.updateById('mem_1', 'org_123', { name: 'Pwned' }, {
+            userId: 'usr_caller',
+          }),
+        ).rejects.toThrow(ForbiddenException);
+        expect(authorizeMemberNameChange).toHaveBeenCalledWith({
+          organizationId: 'org_123',
+          targetMember: existingMember,
+          actor: { userId: 'usr_caller' },
+        });
+        expect(MemberQueries.updateMember).not.toHaveBeenCalled();
+      });
+
+      it('does not check when the name is not being changed', async () => {
+        (MemberQueries.updateMember as jest.Mock).mockResolvedValue({ id: 'mem_1', user: { name: 'Alice' } });
+        await service.updateById('mem_1', 'org_123', { onboardDate: '2026-01-01' }, {
+          userId: 'usr_caller',
+        });
+        expect(authorizeMemberNameChange).not.toHaveBeenCalled();
+      });
     });
 
     describe('login email change', () => {
@@ -517,12 +629,9 @@ describe('PeopleService', () => {
       );
       setupCallerMember('usr_caller', 'org_123', 'admin');
 
-      await service.updateById(
-        'mem_1',
-        'org_123',
-        updateData as any,
-        'usr_caller',
-      );
+      await service.updateById('mem_1', 'org_123', updateData as any, {
+        userId: 'usr_caller',
+      });
 
       expect(MemberValidator.validateUser).toHaveBeenCalledWith('usr_new');
       expect(MemberValidator.validateUserNotMember).toHaveBeenCalledWith(
@@ -542,7 +651,9 @@ describe('PeopleService', () => {
       setupCallerMember('usr_caller', 'org_123', 'admin');
 
       await expect(
-        service.updateById('mem_none', 'org_123', {} as any, 'usr_caller'),
+        service.updateById('mem_none', 'org_123', {} as any, {
+          userId: 'usr_caller',
+        }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -590,7 +701,14 @@ describe('PeopleService', () => {
       };
 
       const updateRole = (role: string) =>
-        service.updateById('mem_target', 'org_123', { role }, 'usr_caller');
+        service.updateById(
+          'mem_target',
+          'org_123',
+          { role },
+          {
+            userId: 'usr_caller',
+          },
+        );
 
       const PEOPLE_EDITOR = { member: ['read', 'update'], app: ['read'] };
 
@@ -606,12 +724,9 @@ describe('PeopleService', () => {
         setupCallerMember('usr_caller', 'org_123', 'admin');
 
         await expect(
-          service.updateById(
-            'mem_self',
-            'org_123',
-            { role: 'owner' } as any,
-            'usr_caller',
-          ),
+          service.updateById('mem_self', 'org_123', { role: 'owner' } as any, {
+            userId: 'usr_caller',
+          }),
         ).rejects.toThrow(ForbiddenException);
       });
 
@@ -623,7 +738,7 @@ describe('PeopleService', () => {
             'mem_target',
             'org_123',
             { role: 'owner' } as any,
-            'usr_caller',
+            { userId: 'usr_caller' },
           ),
         ).rejects.toThrow(ForbiddenException);
       });
@@ -644,7 +759,7 @@ describe('PeopleService', () => {
             'mem_self',
             'org_123',
             { role: 'auditor' } as any,
-            'usr_caller',
+            { userId: 'usr_caller' },
           ),
         ).rejects.toThrow(ForbiddenException);
       });
@@ -749,7 +864,7 @@ describe('PeopleService', () => {
             'mem_target',
             'org_123',
             { role: 'auditor' } as any,
-            'usr_caller',
+            { userId: 'usr_caller' },
           ),
         ).resolves.toBeDefined();
 
@@ -764,7 +879,7 @@ describe('PeopleService', () => {
             'mem_target',
             'org_123',
             { role: 'admin' } as any,
-            'usr_caller',
+            { userId: 'usr_caller' },
           ),
         ).resolves.toBeDefined();
 
@@ -787,7 +902,7 @@ describe('PeopleService', () => {
             'mem_target',
             'org_123',
             { role: 'admin' } as any,
-            'usr_caller',
+            { userId: 'usr_caller' },
           ),
         ).rejects.toThrow(ForbiddenException);
       });
@@ -800,7 +915,7 @@ describe('PeopleService', () => {
             'mem_target',
             'org_123',
             { role: 'auditor' } as any,
-            'usr_caller',
+            { userId: 'usr_caller' },
           ),
         ).rejects.toThrow(ForbiddenException);
       });
@@ -813,7 +928,7 @@ describe('PeopleService', () => {
             'mem_target',
             'org_123',
             { jobTitle: 'Director' } as any,
-            'usr_caller',
+            { userId: 'usr_caller' },
           ),
         ).resolves.toBeDefined();
       });
@@ -939,7 +1054,10 @@ describe('PeopleService', () => {
 
       await service.deleteById('mem_1', 'org_123', 'usr_actor');
 
-      expect(fleetService.removeHostsByLabel).toHaveBeenCalledWith(42);
+      expect(fleetService.removeHostsByLabel).toHaveBeenCalledWith({
+        fleetDmLabelId: 42,
+        ownerId: 'mem_1',
+      });
     });
 
     describe('when skipOffboarding is true', () => {
@@ -986,6 +1104,279 @@ describe('PeopleService', () => {
     });
   });
 
+  describe('reactivateById — reinstatement applies the role ceiling', () => {
+    const ACTOR = { userId: 'usr_caller' };
+
+    const setupReinstatement = ({
+      callerRole,
+      targetRole,
+      customRoles = {},
+    }: {
+      callerRole: string;
+      targetRole: string;
+      customRoles?: Record<string, object>;
+    }) => {
+      (MemberQueries.findByIdInOrganization as jest.Mock).mockResolvedValue(
+        null, // deactivated members are excluded by this lookup
+      );
+      (db.member.findFirst as jest.Mock).mockImplementation(
+        (args: { where: { id?: string; userId?: string } }) => {
+          if (args?.where?.id === 'mem_target') {
+            return Promise.resolve({
+              id: 'mem_target',
+              userId: 'usr_target',
+              organizationId: 'org_123',
+              role: targetRole,
+              isActive: false,
+              deactivated: true,
+            });
+          }
+          if (args?.where?.userId === 'usr_caller') {
+            return Promise.resolve({
+              id: 'mem_caller',
+              userId: 'usr_caller',
+              organizationId: 'org_123',
+              role: callerRole,
+            });
+          }
+          return Promise.resolve(null);
+        },
+      );
+      (db.organizationRole.findMany as jest.Mock).mockImplementation(
+        (args: { where: { name: { in: string[] } } }) =>
+          Promise.resolve(
+            args.where.name.in
+              .filter((name) => Object.hasOwn(customRoles, name))
+              .map((name) => ({
+                name,
+                permissions: JSON.stringify(customRoles[name]),
+              })),
+          ),
+      );
+      (db.member.update as jest.Mock).mockResolvedValue({
+        id: 'mem_target',
+        user: { name: 'Target' },
+        role: targetRole,
+      });
+    };
+
+    // FAILS BEFORE THE FIX: reactivateById ignores the caller entirely, so the
+    // stored admin is handed back and db.member.update is called.
+    it('forbids a partial member:update caller from reinstating a stored admin', async () => {
+      setupReinstatement({
+        callerRole: 'people-editor',
+        targetRole: 'admin',
+        customRoles: { 'people-editor': { member: ['read', 'update'] } },
+      });
+
+      await expect(
+        service.reactivateById({
+          memberId: 'mem_target',
+          organizationId: 'org_123',
+          actor: ACTOR,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(db.member.update).not.toHaveBeenCalled();
+    });
+
+    // FAILS BEFORE THE FIX (same reason): an admin can currently reinstate an
+    // owner-holding row; owners cannot be removed through deleteById, but they
+    // can be offboarded/deactivated elsewhere.
+    it('forbids an admin from reinstating a member who holds the owner role', async () => {
+      setupReinstatement({ callerRole: 'admin', targetRole: 'owner' });
+
+      await expect(
+        service.reactivateById({
+          memberId: 'mem_target',
+          organizationId: 'org_123',
+          actor: ACTOR,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(db.member.update).not.toHaveBeenCalled();
+    });
+
+    it('still reinstates an employee for an admin caller', async () => {
+      setupReinstatement({ callerRole: 'admin', targetRole: 'employee' });
+
+      await expect(
+        service.reactivateById({
+          memberId: 'mem_target',
+          organizationId: 'org_123',
+          actor: ACTOR,
+        }),
+      ).resolves.toBeDefined();
+
+      expect(db.member.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'mem_target', organizationId: 'org_123' },
+          data: { deactivated: false, isActive: true },
+        }),
+      );
+    });
+
+    it('reinstates a stored admin for an owner caller', async () => {
+      setupReinstatement({ callerRole: 'owner', targetRole: 'admin' });
+
+      await expect(
+        service.reactivateById({
+          memberId: 'mem_target',
+          organizationId: 'org_123',
+          actor: ACTOR,
+        }),
+      ).resolves.toBeDefined();
+
+      expect(db.member.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('updateById — { isActive: true } is a reinstatement', () => {
+    const dormantAdmin = {
+      id: 'mem_target',
+      userId: 'usr_target',
+      role: 'admin',
+      isActive: false,
+      deactivated: true,
+    };
+
+    const setupCaller = (
+      role: string,
+      customRoles: Record<string, object> = {},
+    ) => {
+      (db.member.findFirst as jest.Mock).mockImplementation(
+        (args: { where: { userId?: string } }) =>
+          args?.where?.userId === 'usr_caller'
+            ? Promise.resolve({
+                id: 'mem_caller',
+                userId: 'usr_caller',
+                organizationId: 'org_123',
+                role,
+              })
+            : Promise.resolve(null),
+      );
+      (db.organizationRole.findMany as jest.Mock).mockImplementation(
+        (args: { where: { name: { in: string[] } } }) =>
+          Promise.resolve(
+            args.where.name.in
+              .filter((name) => Object.hasOwn(customRoles, name))
+              .map((name) => ({
+                name,
+                permissions: JSON.stringify(customRoles[name]),
+              })),
+          ),
+      );
+    };
+
+    // FAILS BEFORE THE FIX: with no `role` in the body, authorizeRoleChange is
+    // skipped and MemberQueries.updateMember clears `deactivated`, restoring admin.
+    it('forbids a partial member:update caller from re-activating a stored admin', async () => {
+      (MemberValidator.validateOrganization as jest.Mock).mockResolvedValue(
+        undefined,
+      );
+      (MemberValidator.validateMemberExists as jest.Mock).mockResolvedValue(
+        dormantAdmin,
+      );
+      setupCaller('people-editor', {
+        'people-editor': { member: ['read', 'update'] },
+      });
+
+      await expect(
+        service.updateById(
+          'mem_target',
+          'org_123',
+          { isActive: true },
+          {
+            userId: 'usr_caller',
+          },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(MemberQueries.updateMember).not.toHaveBeenCalled();
+    });
+
+    it('forbids an admin from re-activating a member who holds the owner role', async () => {
+      (MemberValidator.validateOrganization as jest.Mock).mockResolvedValue(
+        undefined,
+      );
+      (MemberValidator.validateMemberExists as jest.Mock).mockResolvedValue({
+        ...dormantAdmin,
+        role: 'owner',
+      });
+      setupCaller('admin');
+
+      await expect(
+        service.updateById(
+          'mem_target',
+          'org_123',
+          { isActive: true },
+          {
+            userId: 'usr_caller',
+          },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(MemberQueries.updateMember).not.toHaveBeenCalled();
+    });
+
+    it('re-activates an employee for an admin caller', async () => {
+      (MemberValidator.validateOrganization as jest.Mock).mockResolvedValue(
+        undefined,
+      );
+      (MemberValidator.validateMemberExists as jest.Mock).mockResolvedValue({
+        ...dormantAdmin,
+        role: 'employee',
+      });
+      (MemberQueries.updateMember as jest.Mock).mockResolvedValue({
+        id: 'mem_target',
+        user: { name: 'Target' },
+        role: 'employee',
+      });
+      setupCaller('admin');
+
+      await expect(
+        service.updateById(
+          'mem_target',
+          'org_123',
+          { isActive: true },
+          {
+            userId: 'usr_caller',
+          },
+        ),
+      ).resolves.toBeDefined();
+
+      expect(MemberQueries.updateMember).toHaveBeenCalled();
+    });
+
+    it('does not run the ceiling for a plain edit of an already-active member', async () => {
+      (MemberValidator.validateOrganization as jest.Mock).mockResolvedValue(
+        undefined,
+      );
+      (MemberValidator.validateMemberExists as jest.Mock).mockResolvedValue({
+        ...dormantAdmin,
+        isActive: true,
+        deactivated: false,
+      });
+      (MemberQueries.updateMember as jest.Mock).mockResolvedValue({
+        id: 'mem_target',
+        user: { name: 'Target' },
+        role: 'admin',
+      });
+      setupCaller('people-editor', {
+        'people-editor': { member: ['read', 'update'] },
+      });
+
+      await expect(
+        service.updateById(
+          'mem_target',
+          'org_123',
+          { isActive: true, jobTitle: 'Director' },
+          { userId: 'usr_caller' },
+        ),
+      ).resolves.toBeDefined();
+    });
+  });
+
   describe('unlinkDevice', () => {
     it('should unlink a device from a member', async () => {
       const member = {
@@ -1014,7 +1405,10 @@ describe('PeopleService', () => {
       const result = await service.unlinkDevice('mem_1', 'org_123');
 
       expect(result.fleetDmLabelId).toBeNull();
-      expect(fleetService.removeHostsByLabel).toHaveBeenCalledWith(42);
+      expect(fleetService.removeHostsByLabel).toHaveBeenCalledWith({
+        fleetDmLabelId: 42,
+        ownerId: 'mem_1',
+      });
       expect(MemberQueries.unlinkDevice).toHaveBeenCalledWith(
         'mem_1',
         'org_123',
@@ -1078,6 +1472,10 @@ describe('PeopleService', () => {
       const result = await service.removeHostById('mem_1', 'org_123', 100);
 
       expect(result).toEqual({ success: true });
+      expect(fleetService.getHostsByLabel).toHaveBeenCalledWith({
+        labelId: 42,
+        ownerId: 'mem_1',
+      });
       expect(fleetService.removeHostById).toHaveBeenCalledWith(100);
     });
 

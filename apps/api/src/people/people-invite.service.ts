@@ -4,12 +4,15 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { db } from '@db';
+import { supersedePendingInvitations } from './utils/cancel-removed-member-invitations';
 import { triggerEmail } from '../email/trigger-email';
 import { InviteEmail } from '../email/templates/invite-member';
 import { InvitePortalEmail } from '@trycompai/email';
 import { BUILT_IN_ROLE_OBLIGATIONS, isRestrictedRole } from '@trycompai/auth';
 import type { AuthContext } from '../auth/types';
 import type { InviteItemDto } from './dto/invite-people.dto';
+import { MemberValidator } from './utils/member-validator';
+import { emailEqualsInsensitive } from '../utils/email-match';
 import { checkAutoCompletePhases } from '../frameworks/frameworks-timeline.helper';
 import { TimelinesService } from '../timelines/timelines.service';
 import { createInitialTrainingRows } from '../training/initial-training-rows';
@@ -100,7 +103,15 @@ export class PeopleInviteService {
           rolesHaveCompliance({ roles, customRoles });
         const shouldSendAppEmail = rolesGrantAppAccess({ roles, customRoles });
 
-        if (isStrictlyEmployee) {
+        // Someone active in another organization joins only by accepting an
+        // invitation, so they get the app invite link instead of a membership.
+        const mustAcceptToJoin =
+          await MemberValidator.emailBelongsToOtherOrganization(
+            email,
+            organizationId,
+          );
+
+        if (isStrictlyEmployee && !mustAcceptToJoin) {
           const result = await this.addEmployeeWithoutInvite({
             email,
             roles,
@@ -124,7 +135,7 @@ export class PeopleInviteService {
             caller,
             currentUserId: await getInviterId(),
             sendPortalEmail: shouldSendPortalEmail,
-            sendAppEmail: shouldSendAppEmail,
+            sendAppEmail: shouldSendAppEmail || mustAcceptToJoin,
           });
           results.push({ email: invite.email, success: true });
         }
@@ -179,7 +190,7 @@ export class PeopleInviteService {
 
     let userId = '';
     const existingUser = await db.user.findFirst({
-      where: { email: { equals: email, mode: 'insensitive' } },
+      where: { email: emailEqualsInsensitive(email) },
     });
 
     if (!existingUser) {
@@ -299,7 +310,7 @@ export class PeopleInviteService {
     } = params;
 
     const existingUser = await db.user.findFirst({
-      where: { email: { equals: email, mode: 'insensitive' } },
+      where: { email: emailEqualsInsensitive(email) },
     });
 
     if (existingUser) {
@@ -342,6 +353,12 @@ export class PeopleInviteService {
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
         inviterId: currentUserId,
       },
+    });
+    await supersedePendingInvitations({
+      organizationId,
+      email,
+      keepInvitationId: invitation.id,
+      keepCreatedAt: invitation.createdAt,
     });
 
     await this.sendInviteEmails({

@@ -23,6 +23,11 @@ export function toCsvField(value: CsvCell): string {
   return `"${text.replace(/"/g, '""')}"`;
 }
 
+/** Quoted, formula-safe cell for a string (used by the questionnaire export). */
+export function toSafeCsvCell(value: string): string {
+  return toCsvField(value);
+}
+
 export function toCsvRow(values: readonly CsvCell[]): string {
   return values.map(toCsvField).join(',');
 }

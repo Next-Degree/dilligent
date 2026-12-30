@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
     where: {
       userId: session.user.id,
       organizationId,
+      isActive: true,
       deactivated: false,
     },
   });

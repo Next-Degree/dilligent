@@ -15,6 +15,7 @@
  * API documentation: https://upstash.com/docs/devops/developer-api/overview
  */
 
+import { logoDevUrl } from '../../logo';
 import type { IntegrationManifest } from '../../types';
 import { appAvailabilityCheck, tlsConnectionsCheck } from './checks';
 
@@ -23,8 +24,9 @@ export const upstashManifest: IntegrationManifest = {
   name: 'Upstash',
   description: 'Monitor Upstash serverless Redis databases for TLS enforcement and availability.',
   category: 'Cloud',
-  logoUrl:
-    'https://img.logo.dev/upstash.com?token=pk_AZatYxV5QDSfWpRDaBxzRQ&format=png&retina=true',
+  get logoUrl() {
+    return logoDevUrl({ domain: 'upstash.com', format: 'png', retina: true });
+  },
   docsUrl: 'https://upstash.com/docs/devops/developer-api/overview',
   aliases: ['upstash redis', 'upstash kafka'],
   isActive: true,

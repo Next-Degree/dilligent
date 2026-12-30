@@ -2,12 +2,13 @@ import { ActingUserResolver } from '@/auth/acting-user.service';
 import { AuthContext, OrganizationId } from '@/auth/auth-context.decorator';
 import { HybridAuthGuard } from '@/auth/hybrid-auth.guard';
 import { PermissionGuard } from '@/auth/permission.guard';
+import { RequireAnyPermission } from '@/auth/require-any-permission.decorator';
 import { RequirePermission } from '@/auth/require-permission.decorator';
 import type {
   AuthContext as AuthContextType,
   AuthenticatedRequest,
 } from '@/auth/types';
-import { AuditRead } from '@/audit/skip-audit-log.decorator';
+import { AuditBodyKeys, AuditRead } from '@/audit/skip-audit-log.decorator';
 import {
   BadRequestException,
   Body,
@@ -23,8 +24,15 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { ApiHeader, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import {
+  ApiHeader,
+  ApiOperation,
+  ApiQuery,
+  ApiSecurity,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Response } from 'express';
+import { parseIdsParam } from '../utils/parse-ids-param';
 import { EvidenceFormsService } from './evidence-forms.service';
 
 @ApiTags('Evidence Forms')
@@ -49,8 +57,21 @@ export class EvidenceFormsController {
     summary: 'List evidence forms',
     description: 'List all available pre-built evidence forms',
   })
-  listForms() {
-    return this.evidenceFormsService.listForms();
+  @ApiQuery({
+    name: 'frameworkInstanceIds',
+    required: false,
+    type: String,
+    description:
+      'Comma-separated framework instance IDs. Only returns forms linked to at least one of them.',
+  })
+  async listForms(
+    @OrganizationId() organizationId: string,
+    @Query('frameworkInstanceIds') frameworkInstanceIds?: string | string[],
+  ) {
+    return this.evidenceFormsService.listForms({
+      organizationId,
+      frameworkInstanceIds: parseIdsParam(frameworkInstanceIds),
+    });
   }
 
   @Get('statuses')
@@ -177,10 +198,11 @@ export class EvidenceFormsController {
   }
 
   @Delete(':formType/submissions/:submissionId')
+  @RequirePermission('evidence', 'delete')
   @ApiOperation({
     summary: 'Delete a submission',
     description:
-      'Remove an evidence form submission for the active organization. Requires owner, admin, or auditor role.',
+      'Remove an evidence form submission for the active organization. Requires evidence:delete.',
   })
   async deleteSubmission(
     @OrganizationId() organizationId: string,
@@ -197,23 +219,31 @@ export class EvidenceFormsController {
   }
 
   @Post(':formType/submissions')
-  @RequirePermission('portal', 'update')
+  @RequireAnyPermission(
+    { resource: 'portal', actions: ['update'] },
+    { resource: 'evidence', actions: ['create'] },
+  )
+  // Submissions (e.g. whistleblower reports) stay out of the audit trail.
+  @AuditBodyKeys()
   @ApiOperation({
     summary: 'Submit evidence form entry',
     description:
-      'Create a new organization-scoped evidence form submission using Zod-validated payloads',
+      'Create an evidence form submission. Portal forms need portal:update; other forms need evidence:create. API key callers are attributed to the org owner.',
   })
   async submitForm(
     @OrganizationId() organizationId: string,
     @AuthContext() authContext: AuthContextType,
     @Param('formType') formType: string,
     @Body() body: unknown,
+    @Req() req: AuthenticatedRequest,
   ) {
+    const actingUserId = await this.resolveActingUserId({ req, organizationId });
     return this.evidenceFormsService.submitForm({
       organizationId,
       formType,
       payload: body,
       authContext,
+      actingUserId,
     });
   }
 
@@ -269,22 +299,43 @@ export class EvidenceFormsController {
   }
 
   @Post('uploads')
-  @RequirePermission('portal', 'update')
+  @RequireAnyPermission(
+    { resource: 'portal', actions: ['update'] },
+    { resource: 'evidence', actions: ['create'] },
+  )
   @ApiOperation({
     summary: 'Upload evidence form file',
     description:
-      'Upload a file for evidence form fields and return file metadata for submission payload',
+      'Upload a file for evidence form fields and return file metadata for submission payload. Same permission rule as submitting the form.',
   })
   async uploadFile(
     @OrganizationId() organizationId: string,
     @AuthContext() authContext: AuthContextType,
     @Body() body: unknown,
+    @Req() req: AuthenticatedRequest,
   ) {
+    await this.resolveActingUserId({ req, organizationId });
     return this.evidenceFormsService.uploadFile({
       organizationId,
       authContext,
       payload: body,
     });
+  }
+
+  private async resolveActingUserId({
+    req,
+    organizationId,
+  }: {
+    req: AuthenticatedRequest;
+    organizationId: string;
+  }): Promise<string> {
+    const acting = await this.actingUser.resolve(req, organizationId);
+    if (!acting.userId) {
+      throw new BadRequestException(
+        'Cannot attribute this submission — your organization must have at least one user with the "owner" role.',
+      );
+    }
+    return acting.userId;
   }
 
   @Get(':formType/export.csv')

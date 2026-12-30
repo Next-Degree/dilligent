@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
   Stack,
+  Text,
 } from '@trycompai/design-system';
 import { EMPLOYMENT_TYPE_OPTIONS, getEmploymentTypeLabel } from '../../employment';
 import { useEmployeeDetailsForm } from '../hooks/useEmployeeDetailsForm';
@@ -26,15 +27,28 @@ const STATUS_OPTIONS = [
   { value: 'inactive', label: 'Inactive' },
 ];
 
+export interface EmployeeNameChange {
+  canRename: boolean;
+  renameBlockedReason: string | null;
+}
+
 export const EmployeeDetails = ({
   employee,
   canEdit,
+  nameChange,
 }: {
   employee: Member & {
     user: User;
   };
   canEdit: boolean;
+  /** From GET /v1/people/:id; the PATCH refuses some renames (shared accounts etc.). */
+  nameChange?: EmployeeNameChange;
 }) => {
+  const canEditName = canEdit && (nameChange?.canRename ?? true);
+  const nameHint =
+    canEdit && nameChange?.canRename === false
+      ? (nameChange.renameBlockedReason ?? 'This name cannot be changed from here.')
+      : null;
   const form = useEmployeeDetailsForm(employee);
 
   return (
@@ -50,8 +64,13 @@ export const EmployeeDetails = ({
                 value={form.name}
                 onChange={(e) => form.setName(e.target.value)}
                 placeholder="Employee name"
-                disabled={!canEdit}
+                disabled={!canEditName}
               />
+              {nameHint && (
+                <Text size="sm" variant="muted">
+                  {nameHint}
+                </Text>
+              )}
             </Stack>
 
             {/* Email Field (login email) */}

@@ -10,7 +10,8 @@ jest.mock('@db', () => ({
   },
 }));
 jest.mock('@trigger.dev/sdk', () => ({ tasks: { trigger: jest.fn() } }));
-// role-authorization imports @trycompai/auth, whose better-auth ESM build Jest cannot load.
+// parse-roles imports @trycompai/auth, whose better-auth ESM build Jest cannot load.
+
 jest.mock('@trycompai/auth', () => ({ BUILT_IN_ROLE_PERMISSIONS: {} }));
 jest.mock('./trust-access-url', () => ({
   buildTrustPortalAccessUrl: jest.fn(),

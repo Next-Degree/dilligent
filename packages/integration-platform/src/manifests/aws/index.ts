@@ -1,3 +1,4 @@
+import { logoDevUrl } from '../../logo';
 import type { IntegrationManifest } from '../../types';
 import { environmentAliasesVariable } from '../environment-aliases';
 import {
@@ -19,7 +20,9 @@ export const awsManifest: IntegrationManifest = {
   aliases: ['aws', 'amazon web services', 'amazon aws'],
   description: 'Monitor security configurations and compliance across your AWS infrastructure',
   category: 'Cloud',
-  logoUrl: 'https://img.logo.dev/aws.amazon.com?token=pk_AZatYxV5QDSfWpRDaBxzRQ',
+  get logoUrl() {
+    return logoDevUrl({ domain: 'aws.amazon.com' });
+  },
   docsUrl:
     'https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html',
   supportsMultipleConnections: true,

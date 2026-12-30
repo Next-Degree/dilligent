@@ -9,6 +9,7 @@
  * API documentation: https://docs.railway.com/integrations/api
  */
 
+import { logoDevUrl } from '../../logo';
 import type { IntegrationManifest } from '../../types';
 import {
   appAvailabilityCheck,
@@ -23,8 +24,9 @@ export const railwayManifest: IntegrationManifest = {
   description:
     'Monitor Railway workspaces for 2FA, TLS on public domains, employee access and production availability.',
   category: 'Cloud',
-  logoUrl:
-    'https://img.logo.dev/railway.com?token=pk_AZatYxV5QDSfWpRDaBxzRQ&format=png&retina=true',
+  get logoUrl() {
+    return logoDevUrl({ domain: 'railway.com', format: 'png', retina: true });
+  },
   docsUrl: 'https://docs.railway.com/integrations/api',
   aliases: ['railway app', 'railway.app'],
   isActive: true,

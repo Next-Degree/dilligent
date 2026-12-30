@@ -4,6 +4,7 @@ import {
   csvExportFilename,
   neutralizeCsvFormula,
   toCsvField,
+  toSafeCsvCell,
   toCsvRow,
 } from './csv';
 
@@ -86,5 +87,12 @@ describe('csv utils', () => {
         date: new Date('2026-12-21T23:00:00Z'),
       }),
     ).toBe('risks-2026-12-21.csv');
+  });
+
+  it('keeps toSafeCsvCell identical to toCsvField for strings', () => {
+    for (const value of ['plain', 'say "hi"', '=SUM(A1)', '']) {
+      expect(toSafeCsvCell(value)).toBe(toCsvField(value));
+    }
+    expect(toSafeCsvCell('=SUM(A1)')).toBe(`"'=SUM(A1)"`);
   });
 });

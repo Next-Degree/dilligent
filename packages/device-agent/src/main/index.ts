@@ -15,6 +15,7 @@ import {
   startScheduler,
   stopScheduler,
 } from './scheduler';
+import { getPendingSignInCode, setSignInCodeHandler } from './sign-in-code';
 import { getAuth, getLastCheckResults } from './store';
 import {
   createTray,
@@ -159,6 +160,13 @@ function notifyRenderer(channel: string, data: unknown) {
   }
 }
 
+// The portal asks the user to compare its code with this one before it
+// authorizes the sign-in, so the window that shows it opens with the browser tab.
+setSignInCodeHandler((code) => {
+  if (code) openStatusWindow();
+  notifyRenderer(IPC_CHANNELS.SIGN_IN_CODE_CHANGED, code);
+});
+
 // --- IPC Handlers ---
 
 ipcMain.handle(IPC_CHANNELS.GET_AUTH_STATUS, () => {
@@ -166,6 +174,7 @@ ipcMain.handle(IPC_CHANNELS.GET_AUTH_STATUS, () => {
   return {
     isAuthenticated: auth !== null,
     organizations: auth?.organizations ?? [],
+    pendingSignInCode: getPendingSignInCode(),
   };
 });
 

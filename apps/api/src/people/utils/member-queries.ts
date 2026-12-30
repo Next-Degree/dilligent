@@ -125,7 +125,6 @@ export class MemberQueries {
         role: createData.role,
         department: createData.department || 'none',
         isActive: createData.isActive ?? true,
-        fleetDmLabelId: createData.fleetDmLabelId || null,
         jobTitle: createData.jobTitle || null,
         primaryLocation: createData.primaryLocation ?? null,
         ...resolveEmploymentUpdate({
@@ -188,14 +187,6 @@ export class MemberQueries {
           update: { employmentType, contractExpiryDate },
         }),
       );
-    }
-
-    // Handle fleetDmLabelId: convert undefined to null for database
-    if (
-      memberFields.fleetDmLabelId === undefined &&
-      'fleetDmLabelId' in memberFields
-    ) {
-      updatePayload.fleetDmLabelId = null;
     }
 
     // Un-exempting clears reason + justification so a future re-exemption
@@ -329,7 +320,6 @@ export class MemberQueries {
       role: member.role,
       department: member.department || 'none',
       isActive: member.isActive ?? true,
-      fleetDmLabelId: member.fleetDmLabelId || null,
       jobTitle: member.jobTitle || null,
       primaryLocation: member.primaryLocation ?? null,
       ...resolveEmploymentUpdate({

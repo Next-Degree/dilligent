@@ -37,6 +37,10 @@ const ROLE_SETTING_FIELDS: Partial<Record<EmailPreferenceType, keyof RoleNotific
   // unassignedItemsNotifications has no role-level setting
 };
 
+function isActiveMembership(member: { deactivated: boolean; isActive: boolean }): boolean {
+  return !member.deactivated && member.isActive;
+}
+
 /**
  * Batch version of isUserUnsubscribed.
  *
@@ -71,11 +75,17 @@ export async function getUnsubscribedEmails(
       findMany: (args: {
         where: {
           organizationId: string;
-          deactivated: boolean;
           user: { email: { in: string[] } };
         };
-        select: { role: boolean; user: { select: { email: boolean } } };
-      }) => Promise<Array<{ role: string; user: { email: string } }>>;
+        select: {
+          role: boolean;
+          deactivated: boolean;
+          isActive: boolean;
+          user: { select: { email: boolean } };
+        };
+      }) => Promise<
+        Array<{ role: string; deactivated: boolean; isActive: boolean; user: { email: string } }>
+      >;
     };
     roleNotificationSetting: {
       findMany: (args: {
@@ -121,18 +131,31 @@ export async function getUnsubscribedEmails(
 
     const survivingEmails = survivingUsers.map((u) => u.email);
 
-    // Step 2: look up org roles for all surviving users in one query
+    // Step 2: look up org memberships for all surviving users in one query.
+    // An address whose memberships in this org are all Inactive or
+    // deactivated is not sendable, even if it was queued while active.
     const memberRecords = await db.member.findMany({
       where: {
         organizationId,
-        deactivated: false,
         user: { email: { in: survivingEmails } },
       },
-      select: { role: true, user: { select: { email: true } } },
+      select: {
+        role: true,
+        deactivated: true,
+        isActive: true,
+        user: { select: { email: true } },
+      },
     });
 
+    const emailsWithMembership = new Set(memberRecords.map((m) => m.user.email));
+    const activeRecords = memberRecords.filter(isActiveMembership);
+    const emailsWithActiveMembership = new Set(activeRecords.map((m) => m.user.email));
+    for (const email of emailsWithMembership) {
+      if (!emailsWithActiveMembership.has(email)) unsubscribed.add(email);
+    }
+
     const rolesByEmail = new Map<string, string[]>();
-    for (const m of memberRecords) {
+    for (const m of activeRecords) {
       const existing = rolesByEmail.get(m.user.email) ?? [];
       const roles = m.role.split(',').map((r) => r.trim());
       rolesByEmail.set(m.user.email, [...existing, ...roles]);
@@ -151,6 +174,7 @@ export async function getUnsubscribedEmails(
 
     // Step 4: apply the same resolution logic as isUserUnsubscribed per user
     for (const user of survivingUsers) {
+      if (unsubscribed.has(user.email)) continue;
       const userRoles = rolesByEmail.get(user.email);
 
       if (roleSettingField && userRoles && userRoles.length > 0) {
@@ -238,10 +262,9 @@ export async function isUserUnsubscribed(
         where: {
           organizationId: string;
           user: { email: string };
-          deactivated: boolean;
         };
-        select: { role: boolean };
-      }) => Promise<{ role: string }[]>;
+        select: { role: boolean; deactivated: boolean; isActive: boolean };
+      }) => Promise<{ role: string; deactivated: boolean; isActive: boolean }[]>;
     };
     roleNotificationSetting?: {
       findMany: (args: {
@@ -280,6 +303,20 @@ export async function isUserUnsubscribed(
       return true;
     }
 
+    // An address whose memberships in this org are all Inactive or
+    // deactivated is not sendable, even if it was queued while active.
+    const orgMemberships =
+      organizationId && db.member
+        ? await db.member.findMany({
+            where: { organizationId, user: { email } },
+            select: { role: true, deactivated: true, isActive: true },
+          })
+        : [];
+    const activeMemberships = orgMemberships.filter(isActiveMembership);
+    if (orgMemberships.length > 0 && activeMemberships.length === 0) {
+      return true;
+    }
+
     // If no preference type specified, check the legacy flag only
     if (!preferenceType) {
       return user.emailNotificationsUnsubscribed ?? false;
@@ -290,22 +327,11 @@ export async function isUserUnsubscribed(
     if (
       organizationId &&
       roleSettingField &&
-      db.member &&
       db.roleNotificationSetting
     ) {
-      // Look up the user's roles in this organization
-      const memberRecords = await db.member.findMany({
-        where: {
-          organizationId,
-          user: { email },
-          deactivated: false,
-        },
-        select: { role: true },
-      });
-
-      if (memberRecords.length > 0) {
+      if (activeMemberships.length > 0) {
         // Roles can be comma-separated (e.g., "admin,auditor")
-        const userRoles = memberRecords.flatMap((m) =>
+        const userRoles = activeMemberships.flatMap((m) =>
           m.role.split(',').map((r) => r.trim()),
         );
 

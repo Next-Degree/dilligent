@@ -90,12 +90,16 @@ ARG NEXT_PUBLIC_POSTHOG_KEY
 ARG NEXT_PUBLIC_POSTHOG_HOST
 ARG NEXT_PUBLIC_IS_DUB_ENABLED
 ARG NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_LOGO_DEV_TOKEN
+ARG NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER
 ENV NEXT_PUBLIC_BETTER_AUTH_URL=$NEXT_PUBLIC_BETTER_AUTH_URL \
     NEXT_PUBLIC_PORTAL_URL=$NEXT_PUBLIC_PORTAL_URL \
     NEXT_PUBLIC_POSTHOG_KEY=$NEXT_PUBLIC_POSTHOG_KEY \
     NEXT_PUBLIC_POSTHOG_HOST=$NEXT_PUBLIC_POSTHOG_HOST \
     NEXT_PUBLIC_IS_DUB_ENABLED=$NEXT_PUBLIC_IS_DUB_ENABLED \
     NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_LOGO_DEV_TOKEN=$NEXT_PUBLIC_LOGO_DEV_TOKEN \
+    NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER=$NEXT_PUBLIC_NOVU_APPLICATION_IDENTIFIER \
     NEXT_TELEMETRY_DISABLED=1 NODE_ENV=production \
     NEXT_OUTPUT_STANDALONE=true \
     NODE_OPTIONS=--max_old_space_size=6144
@@ -111,8 +115,10 @@ FROM node:22.23.4-alpine AS production
 
 WORKDIR /app
 
-COPY --from=builder /app/apps/app/.next/standalone ./
-COPY --from=builder /app/apps/app/.next/static ./apps/app/.next/static
+# The server creates and writes its cache under .next at runtime, so these
+# files belong to the unprivileged user it runs as.
+COPY --from=builder --chown=node:node /app/apps/app/.next/standalone ./
+COPY --from=builder --chown=node:node /app/apps/app/.next/static ./apps/app/.next/static
 COPY --from=builder /app/apps/app/public ./apps/app/public
 COPY --from=builder /app/packages/db/certs ./certs
 
@@ -121,5 +127,8 @@ ENV NODE_EXTRA_CA_CERTS=/app/certs/prod-ca-2021.crt
 
 # server.js honours $PORT (platforms like Railway inject it); 3000 is the default.
 EXPOSE 3000
+
+# Built into the node image, uid 1000.
+USER node
 
 CMD ["node", "apps/app/server.js"]

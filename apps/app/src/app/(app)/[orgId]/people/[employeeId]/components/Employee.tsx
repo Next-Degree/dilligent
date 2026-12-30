@@ -1,7 +1,8 @@
 'use client';
 
 import type { TrainingGroupView } from '@/lib/training/training-view';
-import type { Member, Organization, Policy, User } from '@db';
+import type { Member, Organization, User } from '@db';
+
 import {
   PageLayout,
   Stack,
@@ -15,14 +16,15 @@ import { useCallback, useState } from 'react';
 import type { DeviceWithChecks, FleetPolicy, Host } from '../../devices/types';
 import type { BackgroundCheckBillingStatus, BackgroundCheckRecord } from './backgroundCheckTypes';
 import { EmployeeBackgroundCheck } from './EmployeeBackgroundCheck';
-import { EmployeeDetails } from './EmployeeDetails';
+import { EmployeeDetails, type EmployeeNameChange } from './EmployeeDetails';
 import { EmployeeDevice } from './EmployeeDevice';
 import { EmployeePageHeader } from './EmployeePageHeader';
 import { EmployeeVendorAccess } from './EmployeeVendorAccess';
 import { EmployeeAccess } from './EmployeeAccess';
 import { EmployeeLinkedAccount } from './EmployeeLinkedAccount';
-import { EmployeePolicies } from './EmployeePolicies';
+import { EmployeePolicies, type EmployeePolicyStatus } from './EmployeePolicies';
 import { EmployeeCcpaTraining } from './EmployeeCcpaTraining';
+
 import { EmployeeHipaaTraining, EmployeeTrainingVideos } from './EmployeeTraining';
 import { isAuditorOnly } from './isAuditorOnly';
 import { OffboardingChecklist } from './OffboardingChecklist';
@@ -42,13 +44,16 @@ interface EmployeeProps {
   employee: Member & {
     user: User;
   };
-  policies: Policy[];
+  /** Null when the viewer lacks policy:read; the policies tab is hidden. */
+  policies: EmployeePolicyStatus[] | null;
   /** One view per training group the org requires. */
   trainingViews: TrainingGroupView[];
+
   fleetPolicies: FleetPolicy[];
   host: Host;
   canEdit: boolean;
-  organization: Organization;
+  nameChange?: EmployeeNameChange;
+  organization: Pick<Organization, 'id' | 'securityTrainingStepEnabled' | 'deviceAgentStepEnabled'>;
   memberDevice: DeviceWithChecks | null;
   orgId: string;
   initialBackgroundCheck: BackgroundCheckRecord | null;
@@ -64,6 +69,7 @@ export function Employee({
   fleetPolicies,
   host,
   canEdit,
+  nameChange,
   organization,
   memberDevice,
   orgId,
@@ -86,7 +92,7 @@ export function Employee({
 
   const availableTabs: EmployeeTab[] = [
     'details',
-    'policies',
+    ...(policies ? (['policies'] as EmployeeTab[]) : []),
     'training',
     ...(hipaaView ? (['hipaa'] as EmployeeTab[]) : []),
     ...(ccpaView ? (['ccpa'] as EmployeeTab[]) : []),
@@ -157,7 +163,7 @@ export function Employee({
         <Stack gap="4">
           <TabsList variant="underline">
             <TabsTrigger value="details">Details</TabsTrigger>
-            <TabsTrigger value="policies">Policies</TabsTrigger>
+            {policies && <TabsTrigger value="policies">Policies</TabsTrigger>}
             <TabsTrigger value="training">Training Videos</TabsTrigger>
             {hipaaView && <TabsTrigger value="hipaa">HIPAA Training</TabsTrigger>}
             {ccpaView && <TabsTrigger value="ccpa">CCPA Training</TabsTrigger>}
@@ -169,11 +175,13 @@ export function Employee({
             {employee.offboardDate && <TabsTrigger value="offboarding">Offboarding</TabsTrigger>}
           </TabsList>
           <TabsContent value="details">
-            <EmployeeDetails employee={employee} canEdit={canEdit} />
+            <EmployeeDetails employee={employee} canEdit={canEdit} nameChange={nameChange} />
           </TabsContent>
-          <TabsContent value="policies">
-            <EmployeePolicies employee={employee} policies={policies} />
-          </TabsContent>
+          {policies && (
+            <TabsContent value="policies">
+              <EmployeePolicies policies={policies} />
+            </TabsContent>
+          )}
           <TabsContent value="training">
             <EmployeeTrainingVideos
               employee={employee}

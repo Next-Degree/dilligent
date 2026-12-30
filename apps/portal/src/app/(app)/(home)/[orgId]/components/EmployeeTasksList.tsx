@@ -2,9 +2,10 @@
 
 import { useTrainingCompletions } from '@/hooks/use-training-completions';
 import { getTrainingTaskCompliance } from '@/lib/training/task-compliance';
-import type { PortalPolicy } from '@/lib/portal-policy-types';
-import type { Device, EmployeeTrainingVideoCompletion, Member } from '@db';
+import type { PortalMember, PortalPolicy } from '@/lib/portal-policy-types';
+import type { Device, EmployeeTrainingVideoCompletion } from '@db';
 import type { TrainingGroupId } from '@trycompai/company/training';
+
 import { Accordion, Button } from '@trycompai/design-system';
 import Link from 'next/link';
 import useSWR from 'swr';
@@ -25,7 +26,7 @@ interface EmployeeTasksListProps {
   organizationId: string;
   policies: PortalPolicy[];
   trainingVideos: EmployeeTrainingVideoCompletion[];
-  member: Member;
+  member: PortalMember;
   fleetPolicies: FleetPolicy[];
   host: Host | null;
   agentDevices: Device[];
@@ -103,7 +104,7 @@ export const EmployeeTasksList = ({
 
   // Check completion status
   const hasAcceptedPolicies =
-    policies.length === 0 || policies.every((p) => p.signedBy.includes(member.id));
+    policies.length === 0 || policies.every((p) => p.isAccepted);
 
   // Device agent takes priority over Fleet for completion
   const hasAnyAgentDevice = sortedAgentDevices.length > 0;

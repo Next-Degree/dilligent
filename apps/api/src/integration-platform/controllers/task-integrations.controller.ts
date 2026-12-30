@@ -37,10 +37,12 @@ import { CredentialVaultService } from '../services/credential-vault.service';
 import { OAuthCredentialsService } from '../services/oauth-credentials.service';
 import { TaskIntegrationChecksService } from '../services/task-integration-checks.service';
 import { getStringValue } from '../utils/credential-utils';
+import { assertCheckCredentialsBoundToOrg } from '../utils/aws-external-id-binding';
 import { isCheckDisabledForTask } from '../utils/disabled-task-checks';
 import { createDirectoryProvider } from '../utils/directory-provider';
 import { createTrainingProvider } from '../utils/training-provider';
 import { loadRunCredentials } from '../utils/run-credentials';
+import { assertCheckMappedToTask } from '../utils/assert-check-mapped-to-task';
 import { getProviderSummary } from '../utils/provider-summary';
 import { getConnectionLabel } from '../utils/connection-label';
 import { loadActiveExceptionSet } from '../../cloud-security/finding-exceptions';
@@ -387,6 +389,7 @@ export class TaskIntegrationsController {
         HttpStatus.NOT_FOUND,
       );
     }
+    assertCheckMappedToTask({ check: checkDef, task });
 
     const activeConnections =
       await this.connectionRepository.findActiveByProviderAndOrg(
@@ -584,6 +587,11 @@ export class TaskIntegrationsController {
           'No valid credentials found for this connection. Reconnect the integration.',
         );
       }
+      await assertCheckCredentialsBoundToOrg({
+        providerSlug: manifest.id,
+        credentials,
+        organizationId,
+      });
 
       const variables =
         (connection.variables as Record<

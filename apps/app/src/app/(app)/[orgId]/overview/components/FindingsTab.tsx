@@ -366,6 +366,7 @@ export function FindingsTab({
       {canCreate && (
         <CreateFindingSheet
           organizationId={organizationId}
+          defaultType={frameworkFilter === 'all' ? undefined : frameworkFilter}
           open={createOpen}
           onOpenChange={setCreateOpen}
           onSuccess={() => {

@@ -8,6 +8,8 @@ const deleteMock = vi.fn();
 const rangeMock = vi.fn();
 
 vi.mock('@upstash/vector', () => ({
+  // `Index` is constructed with `new`: vitest 4 constructs the mock's
+  // implementation, so it has to be a `function`, not an arrow.
   Index: vi.fn().mockImplementation(function () {
     return {
       upsert: upsertMock,

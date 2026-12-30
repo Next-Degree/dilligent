@@ -3,6 +3,7 @@
 import { useApiSWR } from '@/hooks/use-api-swr';
 import {
   DEFAULT_FINDING_TEMPLATES,
+  extractFrameworkInstanceIds,
   extractOrgFrameworkTypes,
   FINDING_CATEGORY_LABELS,
   FINDING_TYPE_FRAMEWORK_OPTIONS,
@@ -47,16 +48,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-
-type TargetKind =
-  | 'task'
-  | 'policy'
-  | 'vendor'
-  | 'risk'
-  | 'member'
-  | 'device'
-  | 'evidenceFormType'
-  | 'area';
+import {
+  FindingTargetPicker,
+  isFrameworkScopedKind,
+  type TargetKind,
+} from './FindingTargetPicker';
 
 const TARGET_OPTIONS: { value: TargetKind; label: string }[] = [
   { value: 'task', label: 'Task' },
@@ -67,15 +63,6 @@ const TARGET_OPTIONS: { value: TargetKind; label: string }[] = [
   { value: 'device', label: 'Device' },
   { value: 'evidenceFormType', label: 'Document type' },
   { value: 'area', label: 'Area' },
-];
-
-const AREA_OPTIONS: { value: FindingArea; label: string }[] = [
-  { value: FindingArea.people, label: 'People' },
-  { value: FindingArea.documents, label: 'Documents' },
-  { value: FindingArea.compliance, label: 'Compliance' },
-  { value: FindingArea.risks, label: 'Risks (general)' },
-  { value: FindingArea.vendors, label: 'Vendors (general)' },
-  { value: FindingArea.policies, label: 'Policies (general)' },
 ];
 
 const createFindingSchema = z.object({
@@ -97,6 +84,8 @@ interface CreateFindingSheetProps {
   organizationId: string;
   /** Pre-select a target (e.g. when opening from a specific page). */
   defaultTarget?: { kind: TargetKind; id?: string };
+  /** Framework to pre-select each time the sheet opens (e.g. the active list filter). */
+  defaultType?: FindingType;
   /** Optional submit override (admin uses this to post to the admin org-scoped endpoint). */
   createFn?: (payload: CreateFindingData) => Promise<void>;
   /**
@@ -118,6 +107,7 @@ interface CreateFindingSheetProps {
 
 export function CreateFindingSheet({
   defaultTarget,
+  defaultType,
   createFn,
   endpointOverrides,
   disabledTargetKinds,
@@ -127,6 +117,9 @@ export function CreateFindingSheet({
 }: CreateFindingSheetProps) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const defaultTargetId = defaultTarget?.id;
+  // A pre-selected target may not be linked to the framework, so start unfiltered.
+  const [showAllTargets, setShowAllTargets] = useState(Boolean(defaultTargetId));
   const { hasPermission } = usePermissions();
   const canCreateFinding = hasPermission('finding', 'create');
 
@@ -158,16 +151,39 @@ export function CreateFindingSheet({
     },
   });
 
-  // Once the org's frameworks are known, ensure the Framework dropdown is on a
-  // value the org actually subscribes to — the form defaults to SOC 2, which
-  // would be invalid for an ISO-only / HIPAA-only / PCI-only org.
+  // Some targets are listed per framework, so one picked under the previous
+  // framework may not belong to the new one.
+  const handleFrameworkChange = useCallback(
+    (type: FindingType) => {
+      if (type === form.getValues('type')) return;
+      form.setValue('type', type);
+      const { targetKind: kind, targetId } = form.getValues();
+      // The caller's own pre-selection is deliberate, so show it rather than drop it.
+      if (targetId && targetId === defaultTargetId) {
+        setShowAllTargets(true);
+      } else if (isFrameworkScopedKind(kind)) {
+        form.setValue('targetId', '');
+      }
+    },
+    [form, defaultTargetId],
+  );
+
+  // On open, start from the caller's framework, falling back to one the org
+  // actually subscribes to — the form defaults to SOC 2, which would be invalid
+  // for an ISO-only / HIPAA-only / PCI-only org.
   useEffect(() => {
-    if (orgFrameworkTypes.length === 0) return;
-    const current = form.getValues('type');
-    if (!orgFrameworkTypes.includes(current)) {
-      form.setValue('type', orgFrameworkTypes[0]!);
-    }
-  }, [orgFrameworkTypes, form]);
+    if (!open || orgFrameworkTypes.length === 0) return;
+    const preferred = defaultType ?? form.getValues('type');
+    handleFrameworkChange(
+      orgFrameworkTypes.includes(preferred) ? preferred : orgFrameworkTypes[0]!,
+    );
+  }, [open, defaultType, orgFrameworkTypes, form, handleFrameworkChange]);
+
+  const selectedType = form.watch('type');
+  const frameworkInstanceIds = useMemo(
+    () => extractFrameworkInstanceIds({ payload: frameworksData, type: selectedType }),
+    [frameworksData, selectedType],
+  );
 
   const targetKind = form.watch('targetKind');
   const selectedTemplateId = form.watch('templateId');
@@ -241,6 +257,7 @@ export function CreateFindingSheet({
         toast.success('Finding created successfully');
         onOpenChange(false);
         form.reset();
+        setShowAllTargets(Boolean(defaultTargetId));
         onSuccess?.();
       } catch (error) {
         toast.error(
@@ -250,7 +267,7 @@ export function CreateFindingSheet({
         setIsSubmitting(false);
       }
     },
-    [createFinding, createFn, form, onOpenChange, onSuccess],
+    [createFinding, createFn, defaultTargetId, form, onOpenChange, onSuccess],
   );
 
   const groupedTemplates = useMemo<Record<string, FindingTemplate[]>>(() => {
@@ -266,6 +283,43 @@ export function CreateFindingSheet({
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 w-full max-w-none">
         <FormField
           control={form.control}
+          name="type"
+          render={({ field }) => (
+            <FormItem className="w-full">
+              <FormLabel>Framework</FormLabel>
+              <Select
+                value={field.value}
+                onValueChange={(value) => {
+                  if (value) handleFrameworkChange(value as FindingType);
+                }}
+              >
+                <SelectTrigger>{FINDING_TYPE_LABELS[field.value as FindingType]}</SelectTrigger>
+                <SelectContent>
+                  {FINDING_TYPE_FRAMEWORK_OPTIONS.map(({ value, label }) => (
+                    <SelectItem
+                      key={value}
+                      value={value}
+                      // Gate by the org's enabled frameworks once they're
+                      // loaded. While loading (frameworksLoaded === false)
+                      // leave everything enabled so the dropdown doesn't
+                      // flicker into a fully-disabled state on first paint.
+                      disabled={
+                        frameworksLoaded &&
+                        !orgFrameworkTypes.includes(value as FindingType)
+                      }
+                    >
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
           name="targetKind"
           render={({ field }) => (
             <FormItem className="w-full">
@@ -275,6 +329,7 @@ export function CreateFindingSheet({
                 onValueChange={(value) => {
                   field.onChange(value as TargetKind);
                   form.setValue('targetId', '');
+                  setShowAllTargets(false);
                 }}
               >
                 <SelectTrigger>
@@ -293,11 +348,15 @@ export function CreateFindingSheet({
           )}
         />
 
-        <TargetPicker
+        <FindingTargetPicker
           kind={targetKind}
           value={form.watch('targetId') ?? ''}
           onChange={(v) => form.setValue('targetId', v)}
           endpointOverrides={endpointOverrides}
+          frameworksLoaded={frameworksLoaded}
+          frameworkInstanceIds={frameworkInstanceIds}
+          showAll={showAllTargets}
+          onShowAllChange={setShowAllTargets}
         />
 
         <FormField
@@ -317,38 +376,6 @@ export function CreateFindingSheet({
                   {(['low', 'medium', 'high', 'critical'] as FindingSeverity[]).map((s) => (
                     <SelectItem key={s} value={s}>
                       {capitalizeSeverity(s)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="type"
-          render={({ field }) => (
-            <FormItem className="w-full">
-              <FormLabel>Framework</FormLabel>
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger>{FINDING_TYPE_LABELS[field.value as FindingType]}</SelectTrigger>
-                <SelectContent>
-                  {FINDING_TYPE_FRAMEWORK_OPTIONS.map(({ value, label }) => (
-                    <SelectItem
-                      key={value}
-                      value={value}
-                      // Gate by the org's enabled frameworks once they're
-                      // loaded. While loading (frameworksLoaded === false)
-                      // leave everything enabled so the dropdown doesn't
-                      // flicker into a fully-disabled state on first paint.
-                      disabled={
-                        frameworksLoaded &&
-                        !orgFrameworkTypes.includes(value as FindingType)
-                      }
-                    >
-                      {label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -443,199 +470,8 @@ export function CreateFindingSheet({
         <DrawerHeader>
           <DrawerTitle>Create Finding</DrawerTitle>
         </DrawerHeader>
-        <div className="p-4">{findingForm}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-4">{findingForm}</div>
       </DrawerContent>
     </Drawer>
   );
-}
-
-// ---------------------------------------------------------------------------
-// Target pickers — one per kind. Lightweight free-text + type-ahead via SWR.
-// ---------------------------------------------------------------------------
-
-type Option = { id: string; label: string };
-
-function TargetPicker({
-  kind,
-  value,
-  onChange,
-  endpointOverrides,
-}: {
-  kind: TargetKind;
-  value: string;
-  onChange: (value: string) => void;
-  endpointOverrides?: Partial<Record<TargetKind, string | null>>;
-}) {
-  if (kind === 'area') {
-    return (
-      <div className="w-full">
-        <label className="text-sm font-medium">Area</label>
-        <Select
-          value={value || FindingArea.people}
-          onValueChange={(v) => onChange(v ?? '')}
-        >
-          <SelectTrigger>
-            {AREA_OPTIONS.find((a) => a.value === (value || FindingArea.people))?.label}
-          </SelectTrigger>
-          <SelectContent>
-            {AREA_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    );
-  }
-
-  return (
-    <EntityPicker
-      kind={kind}
-      value={value}
-      onChange={onChange}
-      endpointOverrides={endpointOverrides}
-    />
-  );
-}
-
-function EntityPicker({
-  kind,
-  value,
-  onChange,
-  endpointOverrides,
-}: {
-  kind: Exclude<TargetKind, 'area'>;
-  value: string;
-  onChange: (value: string) => void;
-  endpointOverrides?: Partial<Record<TargetKind, string | null>>;
-}) {
-  const endpoint = useMemo(() => {
-    // An explicit override (including `null`) wins over the default. `null`
-    // means "no admin endpoint exists for this kind", so skip fetching.
-    if (endpointOverrides && kind in endpointOverrides) {
-      return endpointOverrides[kind] ?? null;
-    }
-    return endpointForKind(kind);
-  }, [kind, endpointOverrides]);
-  const { data } = useApiSWR<unknown>(endpoint, { refreshInterval: 0 });
-  const options = useMemo<Option[]>(
-    () => extractOptions(kind, data),
-    [kind, data],
-  );
-
-  return (
-    <div className="w-full">
-      <label className="text-sm font-medium">Select {labelForKind(kind)}</label>
-      <Select value={value} onValueChange={(v) => onChange(v ?? '')}>
-        <SelectTrigger>
-          <span className="block max-w-full truncate text-left">
-            {options.find((o) => o.id === value)?.label ?? `Select…`}
-          </span>
-        </SelectTrigger>
-        <SelectContent>
-          {options.length === 0 && <SelectItem value="__none" disabled>No options</SelectItem>}
-          {options.map((opt) => (
-            <SelectItem key={opt.id} value={opt.id}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
-  );
-}
-
-function endpointForKind(kind: Exclude<TargetKind, 'area'>): string | null {
-  switch (kind) {
-    case 'task':
-      return '/v1/tasks';
-    case 'policy':
-      return '/v1/policies';
-    case 'vendor':
-      return '/v1/vendors';
-    case 'risk':
-      return '/v1/risks';
-    case 'member':
-      return '/v1/people';
-    case 'device':
-      return '/v1/devices';
-    case 'evidenceFormType':
-      return '/v1/evidence-forms';
-    default:
-      return null;
-  }
-}
-
-function extractOptions(
-  kind: Exclude<TargetKind, 'area'>,
-  data: unknown,
-): Option[] {
-  if (!data) return [];
-  // `useApiSWR` wraps responses as { data: T }. Different endpoints return
-  // T as either an array, a { data: [...] } envelope, or a { data: { data: [...] } }
-  // double-envelope. Normalise all three here.
-  const payload = (data as { data?: unknown }).data;
-  const list = Array.isArray(payload)
-    ? payload
-    : Array.isArray((payload as { data?: unknown })?.data)
-      ? ((payload as { data: unknown[] }).data)
-      : Array.isArray(
-            ((payload as { data?: { data?: unknown } })?.data as { data?: unknown })?.data,
-          )
-        ? (
-            (payload as { data: { data: unknown[] } }).data.data
-          )
-        : [];
-
-  return list
-    .map((raw): Option | null => {
-      const item = raw as Record<string, unknown>;
-
-      // Document types use `type` as the ID (matches Finding.evidenceFormType).
-      if (kind === 'evidenceFormType') {
-        const type = typeof item.type === 'string' ? item.type : null;
-        if (!type) return null;
-        const title =
-          (typeof item.title === 'string' && item.title) || type;
-        return { id: type, label: title };
-      }
-
-      const id = typeof item.id === 'string' ? item.id : null;
-      if (!id) return null;
-
-      if (kind === 'member') {
-        const user = item.user as
-          | { name?: string; email?: string }
-          | undefined;
-        return { id, label: user?.name || user?.email || id };
-      }
-
-      const label =
-        (typeof item.name === 'string' && item.name) ||
-        (typeof item.title === 'string' && item.title) ||
-        (typeof item.hostname === 'string' && item.hostname) ||
-        id;
-      return { id, label: String(label) };
-    })
-    .filter((x): x is Option => x !== null);
-}
-
-function labelForKind(kind: Exclude<TargetKind, 'area'>): string {
-  switch (kind) {
-    case 'task':
-      return 'task';
-    case 'policy':
-      return 'policy';
-    case 'vendor':
-      return 'vendor';
-    case 'risk':
-      return 'risk';
-    case 'member':
-      return 'person';
-    case 'device':
-      return 'device';
-    case 'evidenceFormType':
-      return 'document type';
-  }
 }

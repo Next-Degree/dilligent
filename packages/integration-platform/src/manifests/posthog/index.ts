@@ -16,6 +16,7 @@
  * API Documentation: https://posthog.com/docs/api
  */
 
+import { logoDevUrl } from '../../logo';
 import type { IntegrationManifest } from '../../types';
 import { twoFactorAuthCheck, validAccountsCheck } from './checks';
 import { POSTHOG_HOST } from './client';
@@ -26,7 +27,9 @@ export const posthogManifest: IntegrationManifest = {
   description:
     'Monitor PostHog account hygiene — valid, verified member email addresses and two-factor authentication',
   category: 'Monitoring',
-  logoUrl: 'https://img.logo.dev/posthog.com?token=pk_AZatYxV5QDSfWpRDaBxzRQ',
+  get logoUrl() {
+    return logoDevUrl({ domain: 'posthog.com' });
+  },
   docsUrl: 'https://posthog.com/docs/api',
   isActive: true,
 

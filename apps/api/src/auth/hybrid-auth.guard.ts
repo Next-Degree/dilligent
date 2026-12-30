@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   HttpException,
   Injectable,
   Logger,
@@ -9,7 +10,10 @@ import {
 import { Reflector } from '@nestjs/core';
 import { db } from '@db';
 import { ApiKeyService } from './api-key.service';
+import { hasAppAccess } from './app-access';
 import { auth } from './auth.server';
+import { readBearerToken, resolveMcpAccessToken } from './mcp-access-token';
+import { isUserBanned } from './mcp-oauth-ban-revocation';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { SKIP_ORG_CHECK_KEY } from './skip-org-check.decorator';
 import { resolveServiceByToken } from './service-token.config';
@@ -185,6 +189,11 @@ export class HybridAuthGuard implements CanActivate {
       const session = await auth.api.getSession({ headers });
 
       if (!session) {
+        // Fallback: the hosted MCP server (Gram) sends an OAuth access token as a
+        // Bearer token, which getSession does not resolve. Try the MCP OAuth path.
+        if (await this.tryMcpOAuthAuth(request, headers)) {
+          return true;
+        }
         throw new UnauthorizedException('Invalid or expired session');
       }
 
@@ -196,17 +205,29 @@ export class HybridAuthGuard implements CanActivate {
         );
       }
 
-      const organizationId = sessionData.activeOrganizationId;
+      // The org the page is on (`X-Organization-Id`, from the app URL) wins
+      // over the session's active org, which another tab can switch. It is
+      // honored only where the active-membership check below runs;
+      // @SkipOrgCheck routes keep the session's value.
+      const rawRequestedOrgId = request.headers['x-organization-id'];
+      const requestedOrgId =
+        skipOrgCheck || typeof rawRequestedOrgId !== 'string'
+          ? undefined
+          : rawRequestedOrgId.trim();
+      const organizationId =
+        requestedOrgId || sessionData.activeOrganizationId;
       if (!organizationId && !skipOrgCheck) {
         throw new UnauthorizedException(
           'No active organization. Please select an organization.',
         );
       }
 
-      // Fetch member data for role and department info
-      // Skip if no active org or if org check is skipped (e.g., during onboarding)
+      // Fetch member data for role and department info. On @SkipOrgCheck()
+      // routes a missing active membership is not an error, but the session's
+      // unverified active org is then not exposed as request.organizationId.
       let userRoles: string[] | null = null;
-      if (organizationId && !skipOrgCheck) {
+      let verifiedOrganizationId = '';
+      if (organizationId) {
         const member = await db.member.findFirst({
           where: {
             userId: user.id,
@@ -221,22 +242,24 @@ export class HybridAuthGuard implements CanActivate {
           },
         });
 
-        if (!member) {
+        if (!member && !skipOrgCheck) {
           throw new UnauthorizedException(
             `User is not a member of the active organization`,
           );
         }
-
-        userRoles = member.role ? member.role.split(',') : null;
-        request.memberId = member.id;
-        request.memberDepartment = member.department;
+        if (member) {
+          verifiedOrganizationId = organizationId;
+          userRoles = member.role ? member.role.split(',') : null;
+          request.memberId = member.id;
+          request.memberDepartment = member.department;
+        }
       }
 
       // Set request context for session auth
       request.userId = user.id;
       request.userEmail = user.email;
       request.userRoles = userRoles;
-      request.organizationId = organizationId || '';
+      request.organizationId = verifiedOrganizationId;
       request.authType = 'session';
       request.isApiKey = false;
       request.isServiceToken = false;
@@ -257,8 +280,8 @@ export class HybridAuthGuard implements CanActivate {
 
       return true;
     } catch (error) {
-      // Re-throw deliberate auth/permission errors as-is. Only unexpected
-      // failures collapse to a 401.
+      // Re-throw deliberate auth/permission errors as-is (e.g. the 403 from the
+      // MCP org-resolution path). Only unexpected failures collapse to a 401.
       if (error instanceof HttpException) {
         throw error;
       }
@@ -266,5 +289,133 @@ export class HybridAuthGuard implements CanActivate {
       console.error('[HybridAuthGuard] Session verification failed:', error);
       throw new UnauthorizedException('Invalid or expired session');
     }
+  }
+
+  /**
+   * Resolve a hosted-MCP OAuth access token (issued by better-auth's mcp/oidc
+   * provider and forwarded by the Gram-hosted MCP server). Populates the request
+   * context and returns true on success; returns false when the bearer token is
+   * not a valid MCP OAuth token (so the caller throws the generic 401). Throws
+   * when no organization can be resolved.
+   *
+   * The token carries the user identity only. The organization is resolved
+   * explicitly from the user's active memberships (device-agent style), never a
+   * "most recent" guess. One org → used directly. Multiple orgs → the org the
+   * user chose for MCP (McpOrgBinding, set at connect time) is used if they're
+   * still a member; otherwise we ask them to choose rather than guess a tenant.
+   * Roles come from the resolved member so the existing PermissionGuard enforces
+   * RBAC unchanged.
+   *
+   * Two hard gates (both 403, never 401): the user must (1) be a member of an
+   * organization at all — strangers who merely completed sign-in are rejected —
+   * and (2) hold a role with app access (`app:read`) in the operative org, the
+   * same rule the web app uses. Portal-only roles (employee/contractor) cannot
+   * use the MCP.
+   */
+  private async tryMcpOAuthAuth(
+    request: AuthenticatedRequest,
+    headers: Headers,
+  ): Promise<boolean> {
+    // 1.7 has no `auth.api.getMcpSession`; the token row is resolved here, from
+    // the 1.7 table and, failing that, from the 1.6 one. See
+    // ./mcp-access-token.ts.
+    const bearerToken = readBearerToken({ headers });
+    const token = bearerToken
+      ? await resolveMcpAccessToken({ token: bearerToken })
+      : null;
+    if (!token?.userId) {
+      return false;
+    }
+
+    const userId = token.userId;
+    const user = await db.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        banned: true,
+        banExpires: true,
+      },
+    });
+    if (!user || isUserBanned(user)) {
+      return false;
+    }
+
+    request.userId = user.id;
+    request.userEmail = user.email;
+    request.userRoles = null;
+    request.organizationId = '';
+    request.authType = 'session';
+    request.isApiKey = false;
+    request.isServiceToken = false;
+    request.isMcpOAuth = true;
+    request.isPlatformAdmin = user.role === 'admin';
+
+    // An MCP token is only usable by a member of at least one organization.
+    // Enumerate active memberships up front (device-agent style) so a user with
+    // none — e.g. someone who completed Google sign-in but was never invited to
+    // any org, or who was removed from all of them — is blocked from EVERY MCP
+    // tool, including the org-agnostic (skipOrgCheck) ones.
+    const memberships = await db.member.findMany({
+      where: { userId, isActive: true, deactivated: false },
+      select: { id: true, role: true, department: true, organizationId: true },
+    });
+
+    if (memberships.length === 0) {
+      // Authenticated, but a member of nothing — not an auth failure, so 403
+      // (not 401) keeps the MCP client from looping on re-authentication.
+      throw new ForbiddenException(
+        'This account is not a member of any organization, so it cannot use the MCP.',
+      );
+    }
+
+    let member = memberships[0];
+    if (memberships.length > 1) {
+      // Multi-org: use the org the user chose for MCP (set at connect time),
+      // as long as they're still a member of it. No saved/valid choice → ask
+      // them to pick rather than guessing a tenant.
+      const binding = await db.mcpOrgBinding.findUnique({
+        where: { userId },
+        select: { organizationId: true },
+      });
+      const chosen = binding
+        ? memberships.find((m) => m.organizationId === binding.organizationId)
+        : undefined;
+      if (!chosen) {
+        // 403 (not 401): the token is valid — the user just needs to pick an
+        // org. A 401 would make the MCP client re-run sign-in in a loop.
+        throw new ForbiddenException(
+          'This account belongs to multiple organizations. Choose your ' +
+            'organization for AI/MCP access in Dilligent settings, then try again.',
+        );
+      }
+      member = chosen;
+    }
+
+    // App-access gate: MCP follows the same rule as the web app — only roles
+    // that grant app access (`app:read`) may use it. Portal-only roles
+    // (employee/contractor, or custom roles without app access) are rejected.
+    // Platform admins bypass this, consistent with PermissionGuard's own
+    // isPlatformAdmin bypass on the normal session path.
+    if (
+      !request.isPlatformAdmin &&
+      !(await hasAppAccess(member.organizationId, member.role))
+    ) {
+      throw new ForbiddenException(
+        "Your role doesn't have access to the app, so it can't use the MCP. " +
+          'Ask an organization admin for access.',
+      );
+    }
+
+    request.organizationId = member.organizationId;
+    request.memberId = member.id;
+    request.memberDepartment = member.department;
+    request.userRoles = member.role ? member.role.split(',') : null;
+
+    this.logger.log(
+      `MCP OAuth token authenticated for user ${user.id} (org ${member.organizationId})`,
+    );
+    return true;
   }
 }

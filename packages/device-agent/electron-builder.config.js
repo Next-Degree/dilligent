@@ -17,6 +17,7 @@ module.exports = {
   // dependency here is pure JavaScript, so skip the rebuild entirely. Adding a
   // native dependency means solving that incompatibility before flipping this back.
   npmRebuild: false,
+  afterPack: './scripts/electron-fuses.js',
   files: [
     'dist/main/**/*',
     'dist/preload/**/*',
