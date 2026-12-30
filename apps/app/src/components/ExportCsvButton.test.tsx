@@ -100,6 +100,30 @@ describe('ExportCsvButton', () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
+  it('names the file with the UTC date, like the API, near local midnight', async () => {
+    const originalTz = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 6pm on Dec 30 in Los Angeles is already Dec 31 in UTC.
+    vi.setSystemTime(new Date('2026-12-31T02:00:00Z'));
+    try {
+      setMockPermissions(AUDITOR_PERMISSIONS);
+      mockRaw.mockResolvedValue({
+        ok: true,
+        status: 200,
+        blob: () => Promise.resolve(new Blob(['"ID"'], { type: 'text/csv' })),
+      });
+      renderButton();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+
+      await waitFor(() => expect(downloadedAs).toBe('risks-2026-12-31.csv'));
+    } finally {
+      vi.useRealTimers();
+      process.env.TZ = originalTz;
+    }
+  });
+
   it('shows an error toast and downloads nothing when the API fails', async () => {
     setMockPermissions(AUDITOR_PERMISSIONS);
     mockRaw.mockResolvedValue({ ok: false, status: 403, blob: vi.fn() });

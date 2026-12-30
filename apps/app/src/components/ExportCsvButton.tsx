@@ -17,10 +17,9 @@ interface ExportCsvButtonProps {
   organizationId: string;
 }
 
-function localIsoDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+/** UTC date, matching the API's Content-Disposition filename. */
+function utcIsoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }
 
 function downloadBlob({ blob, filename }: { blob: Blob; filename: string }) {
@@ -55,7 +54,7 @@ export function ExportCsvButton({
       }
       downloadBlob({
         blob: await response.blob(),
-        filename: `${filenamePrefix}-${localIsoDate(new Date())}.csv`,
+        filename: `${filenamePrefix}-${utcIsoDate(new Date())}.csv`,
       });
     } catch (error) {
       console.error('CSV export failed:', error);
