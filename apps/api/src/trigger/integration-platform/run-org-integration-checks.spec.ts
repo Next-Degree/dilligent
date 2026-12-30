@@ -1,5 +1,8 @@
 const mockDb = {
-  task: { findMany: jest.fn() },
+  task: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+  findingException: { findMany: jest.fn() },
+  integrationConnection: { findMany: jest.fn() },
+  integrationCheckRun: { findFirst: jest.fn() },
   member: { findMany: jest.fn() },
 };
 
@@ -32,12 +35,20 @@ jest.mock('./run-task-integration-checks', () => ({
   runTaskIntegrationChecks: { batchTriggerAndWait: jest.fn() },
 }));
 
+const applyTaskCheckStatusMock = jest.fn();
+jest.mock('../../integration-platform/utils/apply-task-check-status', () => ({
+  applyTaskCheckStatus: (...args: unknown[]) =>
+    applyTaskCheckStatusMock(...args),
+}));
+
 import {
-  collectFailedTasks,
+  applyStatusesAndCollectFailures,
+  runOrgIntegrationChecks,
   sendBundledFailureEmails,
   type FailedTaskSummary,
+  type OrgTaskCheck,
 } from './run-org-integration-checks';
-import type { TaskCheckRunResult } from './run-task-integration-checks';
+import { runTaskIntegrationChecks } from './run-task-integration-checks';
 
 function recipientEmails(): string[] {
   return triggerEmailMock.mock.calls.map((call) => call[0].to as string);
@@ -50,47 +61,151 @@ function emailedTaskTitles(callIndex = 0): string[] {
   return react.props.tasks.map((t) => t.title);
 }
 
-const okRun = (
-  output: Partial<Extract<TaskCheckRunResult, { success: true }>> & {
-    taskId: string;
-  },
-): { ok: true; output: TaskCheckRunResult } => ({
-  ok: true,
-  output: {
-    success: true,
-    taskTitle: output.taskId,
-    checksRun: 1,
-    totalPassing: 0,
-    totalFindings: 0,
-    taskStatus: 'failed',
-    statusChangedToFailed: true,
-    failedCount: 1,
-    totalCount: 1,
-    ...output,
-  },
-});
+describe('applyStatusesAndCollectFailures', () => {
+  const orgTask = (
+    overrides: Partial<OrgTaskCheck> & { taskId: string },
+  ): OrgTaskCheck => ({
+    taskTitle: overrides.taskId,
+    connectionId: 'c1',
+    providerSlug: 'posthog',
+    checkIds: ['chk'],
+    ...overrides,
+  });
+  const applied = (changedToFailed: boolean) => ({
+    status: 'failed',
+    changedToFailed,
+    failedCount: 2,
+    totalCount: 9,
+  });
 
-describe('collectFailedTasks', () => {
-  it('keeps only ok + success + freshly-transitioned-to-failed runs', () => {
-    const failed = collectFailedTasks([
-      okRun({ taskId: 't1', taskTitle: 'Task 1', failedCount: 2, totalCount: 9 }),
-      // success but NOT a fresh transition (already failed) → dropped
-      okRun({ taskId: 't2', statusChangedToFailed: false }),
-      // child run errored/crashed → dropped
-      { ok: false },
-      // child returned a failure result → dropped
-      { ok: true, output: { success: false, taskId: 't3', error: 'boom' } },
-    ]);
+  beforeEach(() => applyTaskCheckStatusMock.mockReset());
 
+  it('sets a task fed by several integrations once, from all of their checks', async () => {
+    applyTaskCheckStatusMock.mockResolvedValue(applied(true));
+
+    const failed = await applyStatusesAndCollectFailures({
+      organizationId: 'org1',
+      tasks: [
+        orgTask({ taskId: 't1', connectionId: 'posthog', checkIds: ['a'] }),
+        orgTask({ taskId: 't1', connectionId: 'linear', checkIds: ['b', 'c'] }),
+      ],
+      completedTaskIds: new Set(['t1']),
+      freshRunIds: new Set(['run_1']),
+    });
+
+    expect(applyTaskCheckStatusMock).toHaveBeenCalledTimes(1);
+    expect(applyTaskCheckStatusMock).toHaveBeenCalledWith({
+      taskId: 't1',
+      organizationId: 'org1',
+      checks: [
+        { connectionId: 'posthog', checkId: 'a' },
+        { connectionId: 'linear', checkId: 'b' },
+        { connectionId: 'linear', checkId: 'c' },
+      ],
+      freshRunIds: new Set(['run_1']),
+    });
     expect(failed).toEqual([
-      { taskId: 't1', taskTitle: 'Task 1', failedCount: 2, totalCount: 9 },
+      { taskId: 't1', taskTitle: 't1', failedCount: 2, totalCount: 9 },
     ]);
   });
 
-  it('returns [] when nothing failed', () => {
-    expect(
-      collectFailedTasks([okRun({ taskId: 't1', statusChangedToFailed: false })]),
-    ).toEqual([]);
+  it('does not report a task that was already failed', async () => {
+    applyTaskCheckStatusMock.mockResolvedValue(applied(false));
+
+    const failed = await applyStatusesAndCollectFailures({
+      organizationId: 'org1',
+      tasks: [orgTask({ taskId: 't1' })],
+      completedTaskIds: new Set(['t1']),
+      freshRunIds: new Set(['run_1']),
+    });
+
+    expect(failed).toEqual([]);
+  });
+
+  it('leaves a task alone when none of its workers completed', async () => {
+    await applyStatusesAndCollectFailures({
+      organizationId: 'org1',
+      tasks: [orgTask({ taskId: 't1' })],
+      completedTaskIds: new Set(),
+      freshRunIds: new Set(['run_1']),
+    });
+
+    expect(applyTaskCheckStatusMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps going when one task errors', async () => {
+    applyTaskCheckStatusMock
+      .mockRejectedValueOnce(new Error('db down'))
+      .mockResolvedValueOnce(applied(true));
+
+    const failed = await applyStatusesAndCollectFailures({
+      organizationId: 'org1',
+      tasks: [orgTask({ taskId: 't1' }), orgTask({ taskId: 't2' })],
+      completedTaskIds: new Set(['t1', 't2']),
+      freshRunIds: new Set(['run_1']),
+    });
+
+    expect(failed.map((task) => task.taskId)).toEqual(['t2']);
+  });
+});
+
+describe('runOrgIntegrationChecks', () => {
+  const run = (
+    runOrgIntegrationChecks as unknown as {
+      run: (payload: {
+        organizationId: string;
+        organizationName: string;
+        tasks: OrgTaskCheck[];
+      }) => Promise<{ emailed: boolean }>;
+    }
+  ).run;
+  const batchTriggerAndWait =
+    runTaskIntegrationChecks.batchTriggerAndWait as unknown as jest.Mock;
+
+  it('uses the real status rule: a check disabled before its worker started sends no email', async () => {
+    const { applyTaskCheckStatus } = jest.requireActual<
+      typeof import('../../integration-platform/utils/apply-task-check-status')
+    >('../../integration-platform/utils/apply-task-check-status');
+    applyTaskCheckStatusMock.mockImplementation(applyTaskCheckStatus);
+    mockDb.findingException.findMany.mockResolvedValue([]);
+    mockDb.integrationConnection.findMany.mockResolvedValue([
+      { id: 'c1', metadata: { disabledTaskChecks: { t1: ['chk'] } } },
+    ]);
+    mockDb.integrationCheckRun.findFirst.mockResolvedValue({
+      id: 'old_run',
+      status: 'failed',
+      passedCount: 0,
+      failedCount: 1,
+      errorMessage: null,
+    });
+    mockDb.task.findUnique.mockResolvedValue({
+      status: 'done',
+      frequency: null,
+    });
+    // The worker skipped the disabled check, so it succeeded with no runs.
+    batchTriggerAndWait.mockResolvedValue({
+      runs: [
+        { ok: true, output: { success: true, taskId: 't1', checkRunIds: [] } },
+      ],
+    });
+
+    const result = await run({
+      organizationId: 'org1',
+      organizationName: 'Acme',
+      tasks: [
+        {
+          taskId: 't1',
+          taskTitle: 'Task 1',
+          connectionId: 'c1',
+          providerSlug: 'posthog',
+          checkIds: ['chk'],
+        },
+      ],
+    });
+
+    expect(result.emailed).toBe(false);
+    expect(mockDb.task.update).not.toHaveBeenCalled();
+    expect(triggerEmailMock).not.toHaveBeenCalled();
   });
 });
 
@@ -105,16 +220,32 @@ describe('sendBundledFailureEmails', () => {
     isUserUnsubscribedMock.mockResolvedValue(false);
     // Assignee of t1; t2 unassigned.
     mockDb.task.findMany.mockResolvedValue([
-      { assignee: { user: { id: 'u_assignee', name: 'Ann', email: 'ann@x.com' } } },
+      {
+        assignee: {
+          user: { id: 'u_assignee', name: 'Ann', email: 'ann@x.com' },
+        },
+      },
       { assignee: null },
     ]);
     // admin + owner + an employee (excluded) + a substring-only custom role
     // (must be excluded by EXACT token matching) + the assignee again (deduped).
     mockDb.member.findMany.mockResolvedValue([
-      { role: 'admin', user: { id: 'u_admin', name: 'Adam', email: 'adam@x.com' } },
-      { role: 'owner', user: { id: 'u_owner', name: 'Oli', email: 'oli@x.com' } },
-      { role: 'employee', user: { id: 'u_emp', name: 'Eve', email: 'eve@x.com' } },
-      { role: 'co-owner', user: { id: 'u_sub', name: 'Sub', email: 'sub@x.com' } },
+      {
+        role: 'admin',
+        user: { id: 'u_admin', name: 'Adam', email: 'adam@x.com' },
+      },
+      {
+        role: 'owner',
+        user: { id: 'u_owner', name: 'Oli', email: 'oli@x.com' },
+      },
+      {
+        role: 'employee',
+        user: { id: 'u_emp', name: 'Eve', email: 'eve@x.com' },
+      },
+      {
+        role: 'co-owner',
+        user: { id: 'u_sub', name: 'Sub', email: 'sub@x.com' },
+      },
       {
         role: 'admin,auditor',
         user: { id: 'u_assignee', name: 'Ann', email: 'ann@x.com' },
@@ -158,8 +289,8 @@ describe('sendBundledFailureEmails', () => {
   });
 
   it('skips unsubscribed recipients', async () => {
-    isUserUnsubscribedMock.mockImplementation(
-      (_db, email: string) => Promise.resolve(email === 'adam@x.com'),
+    isUserUnsubscribedMock.mockImplementation((_db, email: string) =>
+      Promise.resolve(email === 'adam@x.com'),
     );
 
     await sendBundledFailureEmails({

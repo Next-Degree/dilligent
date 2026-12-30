@@ -23,6 +23,7 @@ import {
   targetOrganizationsVariable,
 } from '../variables';
 import { reviewOrganizationInvites } from './invites';
+import { isServiceAccount, recordServiceAccount } from './service-accounts';
 
 interface AccountIssue {
   message: string;
@@ -96,6 +97,7 @@ function evaluateAccount(options: {
  * verified company mailboxes, and reports the pending invitations that would become
  * accounts. Emits one row per person keyed by lowercased email (`resourceType: 'user'`),
  * the shared contract that lets person-scoped features join results to org members.
+ * Service accounts are recorded separately; see `service-accounts.ts`.
  */
 export const validAccountsCheck: IntegrationCheck = {
   id: 'posthog_valid_accounts',
@@ -207,6 +209,19 @@ export const validAccountsCheck: IntegrationCheck = {
             remediation:
               `Review the member under Settings > Organization > Members ` +
               `(${POSTHOG_HOST}/settings/organization-members) and remove the account if it does not belong to a person.`,
+            evidence,
+          });
+          continue;
+        }
+
+        if (isServiceAccount(member)) {
+          emitted++;
+          recordServiceAccount({
+            ctx,
+            email,
+            name,
+            role,
+            organizationName: organization.name,
             evidence,
           });
           continue;
