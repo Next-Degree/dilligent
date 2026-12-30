@@ -16,6 +16,8 @@ interface RunQuery {
 }
 
 let runs: FakeRun[] = [];
+/** Connections returned as active, with their metadata. Defaults to all. */
+let activeConnections: Array<{ id: string; metadata: unknown }> | null = null;
 let task = { status: 'done', frequency: null as string | null };
 const update = jest.fn();
 const countExcepted = jest.fn();
@@ -24,6 +26,13 @@ const findExceptions = jest.fn();
 jest.mock('@db', () => ({
   db: {
     findingException: { findMany: () => findExceptions() },
+    integrationConnection: {
+      findMany: ({ where }: { where: { id: { in: string[] } } }) =>
+        Promise.resolve(
+          activeConnections ??
+            where.id.in.map((id) => ({ id, metadata: null })),
+        ),
+    },
     integrationCheckRun: {
       // Newest first. `OR` marks the "last run that completed" lookup.
       findFirst: ({ where }: RunQuery) =>
@@ -69,7 +78,13 @@ const errored = (connectionId: string) =>
     errorMessage: 'HTTP 503',
   });
 
-const apply = (connectionIds: string[], heldThisRun?: number) =>
+const apply = (
+  connectionIds: string[],
+  {
+    heldThisRun,
+    freshRunIds = runs.map(({ id }) => id),
+  }: { heldThisRun?: number; freshRunIds?: string[] } = {},
+) =>
   applyTaskCheckStatus({
     taskId: 't1',
     organizationId: 'org1',
@@ -77,6 +92,7 @@ const apply = (connectionIds: string[], heldThisRun?: number) =>
       connectionId,
       checkId: 'chk',
     })),
+    freshRunIds: new Set(freshRunIds),
     heldThisRun,
   });
 
@@ -84,6 +100,7 @@ describe('applyTaskCheckStatus', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     runs = [];
+    activeConnections = null;
     task = { status: 'done', frequency: null };
     findExceptions.mockResolvedValue([]);
     countExcepted.mockResolvedValue(0);
@@ -170,7 +187,49 @@ describe('applyTaskCheckStatus', () => {
     runs = [run('neon', { status: 'inconclusive' }), run('linear')];
 
     expect((await apply(['neon', 'linear'])).status).toBeNull();
-    expect((await apply(['linear'], 1)).status).toBeNull();
+    expect((await apply(['linear'], { heldThisRun: 1 })).status).toBeNull();
     expect(update).not.toHaveBeenCalled();
+  });
+
+  it('ignores an old failure from a check disabled after scheduling', async () => {
+    runs = [failing('posthog')];
+    activeConnections = [
+      { id: 'posthog', metadata: { disabledTaskChecks: { t1: ['chk'] } } },
+    ];
+
+    expect(await apply(['posthog'], { freshRunIds: [] })).toMatchObject({
+      status: null,
+      changedToFailed: false,
+    });
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('ignores an old failure from a connection that is no longer active', async () => {
+    runs = [failing('posthog')];
+    activeConnections = [];
+
+    expect((await apply(['posthog'])).status).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('does not mark a task done from old passes when this run collected nothing', async () => {
+    task = { status: 'todo', frequency: null };
+    // A recorded a transport error; B failed before writing a run, so its
+    // latest stored run is yesterday's pass.
+    runs = [errored('a'), run('b')];
+
+    expect(
+      (await apply(['a', 'b'], { freshRunIds: ['run_a'] })).status,
+    ).toBeNull();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('keeps an old unresolved failure even when another check newly passes', async () => {
+    runs = [failing('posthog'), run('linear')];
+
+    expect(
+      (await apply(['posthog', 'linear'], { freshRunIds: ['run_linear'] }))
+        .status,
+    ).toBe('failed');
   });
 });

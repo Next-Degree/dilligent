@@ -1,5 +1,8 @@
 const mockDb = {
-  task: { findMany: jest.fn() },
+  task: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+  findingException: { findMany: jest.fn() },
+  integrationConnection: { findMany: jest.fn() },
+  integrationCheckRun: { findFirst: jest.fn() },
   member: { findMany: jest.fn() },
 };
 
@@ -40,10 +43,12 @@ jest.mock('../../integration-platform/utils/apply-task-check-status', () => ({
 
 import {
   applyStatusesAndCollectFailures,
+  runOrgIntegrationChecks,
   sendBundledFailureEmails,
   type FailedTaskSummary,
   type OrgTaskCheck,
 } from './run-org-integration-checks';
+import { runTaskIntegrationChecks } from './run-task-integration-checks';
 
 function recipientEmails(): string[] {
   return triggerEmailMock.mock.calls.map((call) => call[0].to as string);
@@ -85,6 +90,7 @@ describe('applyStatusesAndCollectFailures', () => {
         orgTask({ taskId: 't1', connectionId: 'linear', checkIds: ['b', 'c'] }),
       ],
       completedTaskIds: new Set(['t1']),
+      freshRunIds: new Set(['run_1']),
     });
 
     expect(applyTaskCheckStatusMock).toHaveBeenCalledTimes(1);
@@ -96,6 +102,7 @@ describe('applyStatusesAndCollectFailures', () => {
         { connectionId: 'linear', checkId: 'b' },
         { connectionId: 'linear', checkId: 'c' },
       ],
+      freshRunIds: new Set(['run_1']),
     });
     expect(failed).toEqual([
       { taskId: 't1', taskTitle: 't1', failedCount: 2, totalCount: 9 },
@@ -109,6 +116,7 @@ describe('applyStatusesAndCollectFailures', () => {
       organizationId: 'org1',
       tasks: [orgTask({ taskId: 't1' })],
       completedTaskIds: new Set(['t1']),
+      freshRunIds: new Set(['run_1']),
     });
 
     expect(failed).toEqual([]);
@@ -119,6 +127,7 @@ describe('applyStatusesAndCollectFailures', () => {
       organizationId: 'org1',
       tasks: [orgTask({ taskId: 't1' })],
       completedTaskIds: new Set(),
+      freshRunIds: new Set(['run_1']),
     });
 
     expect(applyTaskCheckStatusMock).not.toHaveBeenCalled();
@@ -133,9 +142,70 @@ describe('applyStatusesAndCollectFailures', () => {
       organizationId: 'org1',
       tasks: [orgTask({ taskId: 't1' }), orgTask({ taskId: 't2' })],
       completedTaskIds: new Set(['t1', 't2']),
+      freshRunIds: new Set(['run_1']),
     });
 
     expect(failed.map((task) => task.taskId)).toEqual(['t2']);
+  });
+});
+
+describe('runOrgIntegrationChecks', () => {
+  const run = (
+    runOrgIntegrationChecks as unknown as {
+      run: (payload: {
+        organizationId: string;
+        organizationName: string;
+        tasks: OrgTaskCheck[];
+      }) => Promise<{ emailed: boolean }>;
+    }
+  ).run;
+  const batchTriggerAndWait =
+    runTaskIntegrationChecks.batchTriggerAndWait as unknown as jest.Mock;
+
+  it('uses the real status rule: a check disabled before its worker started sends no email', async () => {
+    const { applyTaskCheckStatus } = jest.requireActual<
+      typeof import('../../integration-platform/utils/apply-task-check-status')
+    >('../../integration-platform/utils/apply-task-check-status');
+    applyTaskCheckStatusMock.mockImplementation(applyTaskCheckStatus);
+    mockDb.findingException.findMany.mockResolvedValue([]);
+    mockDb.integrationConnection.findMany.mockResolvedValue([
+      { id: 'c1', metadata: { disabledTaskChecks: { t1: ['chk'] } } },
+    ]);
+    mockDb.integrationCheckRun.findFirst.mockResolvedValue({
+      id: 'old_run',
+      status: 'failed',
+      passedCount: 0,
+      failedCount: 1,
+      errorMessage: null,
+    });
+    mockDb.task.findUnique.mockResolvedValue({
+      status: 'done',
+      frequency: null,
+    });
+    // The worker skipped the disabled check, so it succeeded with no runs.
+    batchTriggerAndWait.mockResolvedValue({
+      runs: [
+        { ok: true, output: { success: true, taskId: 't1', checkRunIds: [] } },
+      ],
+    });
+
+    const result = await run({
+      organizationId: 'org1',
+      organizationName: 'Acme',
+      tasks: [
+        {
+          taskId: 't1',
+          taskTitle: 'Task 1',
+          connectionId: 'c1',
+          providerSlug: 'posthog',
+          checkIds: ['chk'],
+        },
+      ],
+    });
+
+    expect(result.emailed).toBe(false);
+    expect(mockDb.task.update).not.toHaveBeenCalled();
+    expect(triggerEmailMock).not.toHaveBeenCalled();
   });
 });
 

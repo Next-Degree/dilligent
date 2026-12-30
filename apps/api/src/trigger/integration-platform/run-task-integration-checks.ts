@@ -25,6 +25,8 @@ export type TaskCheckRunResult =
       checksRun: number;
       totalPassing: number;
       totalFindings: number;
+      /** Runs stored by this worker, so its parent can tell them from old ones. */
+      checkRunIds: string[];
     }
   | { success: false; taskId?: string; error: string };
 
@@ -206,6 +208,7 @@ export const runTaskIntegrationChecks = task({
     // Track overall results across all checks for this task
     let totalFindings = 0;
     let totalPassing = 0;
+    const checkRunIds: string[] = [];
     let hasExecutionErrors = false;
     // Run only the checks that apply to this task
     try {
@@ -348,6 +351,8 @@ export const runTaskIntegrationChecks = task({
           },
         });
 
+        checkRunIds.push(checkRun.id);
+
         // Store individual results
         const resultsToStore = [
           ...checkResult.result.passingResults.map((r) => ({
@@ -412,6 +417,7 @@ export const runTaskIntegrationChecks = task({
         checksRun: effectiveCheckIds.length,
         totalPassing,
         totalFindings,
+        checkRunIds,
       };
     } catch (error) {
       logger.error(`Failed to run checks for task ${taskId}`, {

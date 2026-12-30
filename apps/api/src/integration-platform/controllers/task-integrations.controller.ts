@@ -422,6 +422,7 @@ export class TaskIntegrationsController {
     let accountsRun = 0;
     let hasExecutionError = false;
     let lastCheckRunId: string | undefined;
+    const freshRunIds = new Set<string>();
     // Checks HELD ('inconclusive') across accounts this run — including error-only
     // runs with no findings — so a held check keeps the task pending, not 'done'.
     let heldRunCount = 0;
@@ -449,6 +450,7 @@ export class TaskIntegrationsController {
       // an error-only account (no findings) still keeps the task pending.
       if (isDynamic && outcome.status !== 'success') heldRunCount++;
       lastCheckRunId = outcome.checkRunId;
+      freshRunIds.add(outcome.checkRunId);
     }
 
     if (accountsRun === 0) {
@@ -463,11 +465,11 @@ export class TaskIntegrationsController {
     const { status: taskStatus } = await applyTaskCheckStatus({
       taskId,
       organizationId,
-      checks: await this.listActiveChecksForTask({
-        taskId,
+      checks: await this.listChecksForTask({
         taskTemplateId: task.taskTemplateId,
         organizationId,
       }),
+      freshRunIds,
       heldThisRun: heldRunCount,
     });
 
@@ -483,31 +485,21 @@ export class TaskIntegrationsController {
   }
 
   /** Every check that feeds the task, across the org's active connections. */
-  private async listActiveChecksForTask({
-    taskId,
+  private async listChecksForTask({
     taskTemplateId,
     organizationId,
   }: {
-    taskId: string;
     taskTemplateId: string | null;
     organizationId: string;
   }): Promise<TaskCheckRef[]> {
     if (!taskTemplateId) return [];
     const connections = await db.integrationConnection.findMany({
       where: { organizationId, status: 'active' },
-      select: {
-        id: true,
-        metadata: true,
-        provider: { select: { slug: true } },
-      },
+      select: { id: true, provider: { select: { slug: true } } },
     });
-    return connections.flatMap(({ id, metadata, provider }) =>
+    return connections.flatMap(({ id, provider }) =>
       (getManifest(provider.slug)?.checks ?? [])
-        .filter(
-          (check) =>
-            check.taskMapping === taskTemplateId &&
-            !isCheckDisabledForTask(metadata, taskId, check.id),
-        )
+        .filter((check) => check.taskMapping === taskTemplateId)
         .map((check) => ({ connectionId: id, checkId: check.id })),
     );
   }

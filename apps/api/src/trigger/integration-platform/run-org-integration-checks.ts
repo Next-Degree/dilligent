@@ -50,10 +50,12 @@ export async function applyStatusesAndCollectFailures({
   organizationId,
   tasks,
   completedTaskIds,
+  freshRunIds,
 }: {
   organizationId: string;
   tasks: OrgTaskCheck[];
   completedTaskIds: ReadonlySet<string>;
+  freshRunIds: ReadonlySet<string>;
 }): Promise<FailedTaskSummary[]> {
   const byTask = new Map<
     string,
@@ -75,6 +77,7 @@ export async function applyStatusesAndCollectFailures({
         taskId,
         organizationId,
         checks,
+        freshRunIds,
       });
       logger.info(
         `Task ${taskId}: ${result.status ?? 'status unchanged'} from ${checks.length} check(s), ${result.failedCount}/${result.totalCount} failing`,
@@ -290,6 +293,7 @@ export const runOrgIntegrationChecks = task({
     }
 
     const completedTaskIds = new Set<string>();
+    const freshRunIds = new Set<string>();
 
     for (let i = 0; i < tasks.length; i += CHILD_BATCH_SIZE) {
       const batch = tasks.slice(i, i + CHILD_BATCH_SIZE);
@@ -306,8 +310,9 @@ export const runOrgIntegrationChecks = task({
         })),
       );
       for (const run of batchResult.runs) {
-        if (run.ok && run.output.success)
-          completedTaskIds.add(run.output.taskId);
+        if (!run.ok || !run.output.success) continue;
+        completedTaskIds.add(run.output.taskId);
+        for (const id of run.output.checkRunIds) freshRunIds.add(id);
       }
     }
 
@@ -315,6 +320,7 @@ export const runOrgIntegrationChecks = task({
       organizationId,
       tasks,
       completedTaskIds,
+      freshRunIds,
     });
 
     logger.info(

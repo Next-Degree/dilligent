@@ -3,6 +3,7 @@ import {
   loadActiveExceptionSet,
   type ActiveExceptionSet,
 } from '../../cloud-security/finding-exceptions';
+import { isCheckDisabledForTask } from './disabled-task-checks';
 import { decideTaskStatus } from './task-check-evaluation';
 
 /** One check on one connected account that provides evidence for a task. */
@@ -36,20 +37,52 @@ const NO_TOTALS: CheckTotals = {
 };
 
 /**
+ * Drop checks that no longer feed the task. The caller's list can be stale: a
+ * check may be disabled, or its connection removed, after a run was scheduled.
+ */
+async function keepActiveChecks({
+  taskId,
+  organizationId,
+  checks,
+}: {
+  taskId: string;
+  organizationId: string;
+  checks: TaskCheckRef[];
+}): Promise<TaskCheckRef[]> {
+  const connections = await db.integrationConnection.findMany({
+    where: {
+      id: { in: [...new Set(checks.map((check) => check.connectionId))] },
+      organizationId,
+      status: 'active',
+    },
+    select: { id: true, metadata: true },
+  });
+  const metadataById = new Map(connections.map((c) => [c.id, c.metadata]));
+  return checks.filter(
+    ({ connectionId, checkId }) =>
+      metadataById.has(connectionId) &&
+      !isCheckDisabledForTask(metadataById.get(connectionId), taskId, checkId),
+  );
+}
+
+/**
  * Totals for one check, from its latest finished run.
  *
- * A run that errored before finding anything proves nothing. It can't clear a
- * known failure, so the last run that completed still counts for its failures,
- * but not for its passes: those may no longer be true.
+ * Only a run from this execution counts for its passes: older ones may no
+ * longer be true. A known failure counts until a completed run clears it, so
+ * when the latest run errored before finding anything, the last run that
+ * completed is used for its failures.
  */
 async function loadCheckTotals({
   taskId,
   check,
   exceptions,
+  freshRunIds,
 }: {
   taskId: string;
   check: TaskCheckRef;
   exceptions: ActiveExceptionSet;
+  freshRunIds: ReadonlySet<string>;
 }): Promise<CheckTotals> {
   const { connectionId, checkId } = check;
   const select = {
@@ -108,7 +141,8 @@ async function loadCheckTotals({
       : 0;
   const failures = Math.max(0, run.failedCount - exceptedCount);
 
-  if (errored) return { ...NO_TOTALS, failures, findings: failures };
+  if (errored || !freshRunIds.has(run.id))
+    return { ...NO_TOTALS, failures, findings: failures };
   return {
     failures,
     passing: run.passedCount,
@@ -141,23 +175,33 @@ function nextReviewDate(frequency: string | null): Date | undefined {
  * Several integrations can feed one task. Deciding from a single integration's
  * run lets a passing one overwrite another's failure, which hides the failure
  * and makes it look new, and get emailed again, on every scheduled run. Call
- * this once, after the runs are stored, with every active check on the task.
+ * this once, after the runs are stored, with every check on the task.
  */
 export async function applyTaskCheckStatus({
   taskId,
   organizationId,
   checks,
+  freshRunIds,
   heldThisRun = 0,
 }: {
   taskId: string;
   organizationId: string;
   checks: TaskCheckRef[];
+  /** Runs stored by this execution. Only these can move the task to `done`. */
+  freshRunIds: ReadonlySet<string>;
   /** Checks the caller is holding that their stored run doesn't show as held. */
   heldThisRun?: number;
 }): Promise<AppliedTaskStatus> {
   const exceptions = await loadActiveExceptionSet(organizationId);
+  const activeChecks = await keepActiveChecks({
+    taskId,
+    organizationId,
+    checks,
+  });
   const totals = await Promise.all(
-    checks.map((check) => loadCheckTotals({ taskId, check, exceptions })),
+    activeChecks.map((check) =>
+      loadCheckTotals({ taskId, check, exceptions, freshRunIds }),
+    ),
   );
   const sum = (key: keyof CheckTotals) =>
     totals.reduce((total, check) => total + check[key], 0);
