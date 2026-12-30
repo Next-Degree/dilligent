@@ -5,8 +5,8 @@ import { getRiskScore } from './risk-level';
 // apps/app/src/lib/suggested-residual.ts and the currentSeverityScore helpers
 // in RisksTable / VendorsTable. Keep the logic LITERALLY identical: the CSV's
 // "Current level" must match the CURRENT RISK column users see in the tables.
-// residual-progress.spec.ts runs both implementations over every input and
-// fails if they ever disagree. Enum values are written as literals so this
+// apps/app/src/lib/current-risk-parity.spec.ts runs both implementations over
+// every input and fails if they ever disagree. Enum values are written as literals so this
 // module never loads the Prisma client at runtime (same as risk-level.ts).
 //
 // Note: this is NOT the stored residualLikelihood / residualImpact. The table

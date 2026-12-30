@@ -31,7 +31,8 @@ function downloadBlob({ blob, filename }: { blob: Blob; filename: string }) {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  // Revoke on the next tick: some browsers cancel the download otherwise.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 export function ExportCsvButton({
