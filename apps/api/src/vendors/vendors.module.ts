@@ -6,6 +6,8 @@ import { IntegrationPlatformModule } from '../integration-platform/integration-p
 import { RisksModule } from '../risks/risks.module';
 import { DiscoveredVendorsController } from './discovery/discovered-vendors.controller';
 import { DiscoveredVendorsService } from './discovery/discovered-vendors.service';
+import { VendorsExportController } from './export/vendors-export.controller';
+import { VendorsExportService } from './export/vendors-export.service';
 import { InternalVendorDiscoveryController } from './discovery/internal-vendor-discovery.controller';
 import { VendorAccessController } from './discovery/vendor-access.controller';
 import { VendorAccessService } from './discovery/vendor-access.service';
@@ -25,6 +27,8 @@ import { VendorsService } from './vendors.service';
     // Static discovery routes must be registered before `/vendors/:id`, otherwise
     // Express treats "discovered" as a vendor ID and the review queue returns 404.
     DiscoveredVendorsController,
+    // Same reason: `export.csv` must not be read as a vendor ID.
+    VendorsExportController,
     VendorsController,
     VendorAcceptancesController,
     InternalVendorAutomationController,
@@ -34,6 +38,7 @@ import { VendorsService } from './vendors.service';
   ],
   providers: [
     VendorsService,
+    VendorsExportService,
     VendorIntegrationService,
     VendorResolutionService,
     VendorInferenceService,

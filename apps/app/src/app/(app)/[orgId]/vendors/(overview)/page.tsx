@@ -1,6 +1,7 @@
 import { AppOnboarding } from '@/components/app-onboarding';
+import { ExportCsvButton } from '@/components/ExportCsvButton';
 import { serverApi } from '@/lib/api-server';
-import { PageHeader, PageLayout } from '@trycompai/design-system';
+import { HStack, PageHeader, PageLayout } from '@trycompai/design-system';
 import { CreateVendorSheet } from '../components/create-vendor-sheet';
 import { VendorsTabs } from '../components/VendorsTabs';
 import { selectInternalPeople, type OrgPerson } from '../lib/org-people';
@@ -96,7 +97,17 @@ export default async function Page({
       header={
         <PageHeader
           title="Vendors"
-          actions={<CreateVendorSheet assignees={assignees} organizationId={orgId} />}
+          actions={
+            <HStack gap="sm" align="center">
+              <ExportCsvButton
+                endpoint="/v1/vendors/export.csv"
+                resource="vendor"
+                filenamePrefix="vendors"
+                organizationId={orgId}
+              />
+              <CreateVendorSheet assignees={assignees} organizationId={orgId} />
+            </HStack>
+          }
         />
       }
     >

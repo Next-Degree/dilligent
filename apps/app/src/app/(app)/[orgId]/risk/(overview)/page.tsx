@@ -1,7 +1,8 @@
 import { AppOnboarding } from '@/components/app-onboarding';
+import { ExportCsvButton } from '@/components/ExportCsvButton';
 import { CreateRiskSheet } from '@/components/sheets/create-risk-sheet';
 import { serverApi } from '@/lib/api-server';
-import { PageHeader, PageLayout } from '@trycompai/design-system';
+import { HStack, PageHeader, PageLayout } from '@trycompai/design-system';
 import type { Metadata } from 'next';
 import { RisksTable } from './RisksTable';
 
@@ -147,7 +148,20 @@ export default async function RiskRegisterPage(props: {
 
   return (
     <PageLayout>
-      <PageHeader title="Risks" actions={<CreateRiskSheet assignees={assignees as any} />} />
+      <PageHeader
+        title="Risks"
+        actions={
+          <HStack gap="sm" align="center">
+            <ExportCsvButton
+              endpoint="/v1/risks/export.csv"
+              resource="risk"
+              filenamePrefix="risks"
+              organizationId={orgId}
+            />
+            <CreateRiskSheet assignees={assignees as any} />
+          </HStack>
+        }
+      />
       <RisksTable
         risks={risks as any}
         pageCount={pageCount}
