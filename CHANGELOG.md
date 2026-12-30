@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.5.0](https://github.com/Next-Degree/dilligent/compare/v4.4.0...v4.5.0) (2026-12-30)
+
+
+### Features
+
+* **risks,vendors:** CSV export of the risk register and vendor list ([#219](https://github.com/Next-Degree/dilligent/issues/219)) ([ff0cab7](https://github.com/Next-Degree/dilligent/commit/ff0cab791ec76bf34f933c8e1b57d4a26736aeb4))
+
+
+### Bug Fixes
+
+* **integrations:** stop repeat failure emails and posthog service account failures ([#217](https://github.com/Next-Degree/dilligent/issues/217)) ([eea0c69](https://github.com/Next-Degree/dilligent/commit/eea0c69caf504dc9998eb5a9ae7a2579fb743e69))
+
 ## [4.4.0](https://github.com/Next-Degree/dilligent/compare/v4.3.0...v4.4.0) (2026-12-29)
 
 
