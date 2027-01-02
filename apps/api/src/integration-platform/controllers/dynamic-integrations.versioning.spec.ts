@@ -97,6 +97,16 @@ describe('DynamicIntegrationsController — check versioning', () => {
     expect(integrationRepo.update).not.toHaveBeenCalled();
   });
 
+  it('rejects nested check writes through the manifest patch endpoint', async () => {
+    await expect(
+      controller.update(INTEGRATION_ID, {
+        checks: { create: { definition: oldCheck.definition } },
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(integrationRepo.update).not.toHaveBeenCalled();
+    expect(loaderService.invalidateCache).not.toHaveBeenCalled();
+  });
+
   describe('updateCheck', () => {
     it('snapshots the OLD logic before applying the update', async () => {
       await controller.updateCheck(INTEGRATION_ID, CHECK_ID, {

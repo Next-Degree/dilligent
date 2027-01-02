@@ -13,21 +13,11 @@ import type {
   EmitStep,
   CodeStep,
 } from './types';
-import { DSLStepSchema, SyncEmployeeSchema, SyncDeviceSchema } from './types';
+import { SyncEmployeeSchema, SyncDeviceSchema } from './types';
+import { validateStoredPatterns } from './match-pattern';
 import { evaluateCondition, evaluateOperator, resolvePath } from './expression-evaluator';
 import { interpolate, interpolateTemplate } from './template-engine';
 import { publicFetch } from '../runtime/public-fetch';
-
-// Check stored definitions before any step emits evidence, even for skipped
-// branches and empty collections. Throw inside run so the runner records an error.
-const storedSteps = DSLStepSchema.array();
-
-function validatedSteps(steps: DSLStep[]) {
-  const result = storedSteps.safeParse(steps);
-  if (result.success) return result.data;
-  const issue = result.error.issues[0];
-  throw new Error(`Invalid integration step at ${issue.path.join('.')}: ${issue.message}`);
-}
 
 /**
  * Converts a declarative CheckDefinition (JSON DSL) into an IntegrationCheck
@@ -63,7 +53,8 @@ export function interpretDeclarativeCheck(opts: {
 
       ctx.log(`Running declarative check: ${opts.name}`);
 
-      for (const step of validatedSteps(opts.definition.steps)) {
+      validateStoredPatterns(opts.definition.steps);
+      for (const step of opts.definition.steps) {
         await executeStep(step, scope, ctx, opts.defaultSeverity || 'medium');
       }
     },
@@ -97,7 +88,8 @@ export function interpretDeclarativeSync(opts: {
 
       ctx.log('Running declarative sync');
 
-      for (const step of validatedSteps(opts.definition.steps)) {
+      validateStoredPatterns(opts.definition.steps);
+      for (const step of opts.definition.steps) {
         await executeStep(step, scope, ctx, opts.defaultSeverity || 'medium');
       }
 
@@ -156,7 +148,8 @@ export function interpretDeclarativeDeviceSync(opts: {
 
       ctx.log('Running declarative device sync');
 
-      for (const step of validatedSteps(opts.definition.steps)) {
+      validateStoredPatterns(opts.definition.steps);
+      for (const step of opts.definition.steps) {
         await executeStep(step, scope, ctx, opts.defaultSeverity || 'medium');
       }
 

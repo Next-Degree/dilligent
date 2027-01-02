@@ -1,6 +1,11 @@
 import { expect, test } from 'bun:test';
+import { createCheckContext } from '../../runtime/check-context';
 import { runCheck } from '../../runtime/check-runner';
-import { interpretDeclarativeCheck } from '../interpreter';
+import {
+  interpretDeclarativeCheck,
+  interpretDeclarativeDeviceSync,
+  interpretDeclarativeSync,
+} from '../interpreter';
 import { CheckDefinitionSchema, SyncDefinitionSchema, type CheckDefinition } from '../types';
 import { validateIntegrationDefinition } from '../validate';
 
@@ -76,6 +81,67 @@ test('validate all stored patterns before emitting results, including empty coll
   expect(run.error).toContain('1024');
   expect(run.result.passingResults).toHaveLength(0);
 });
+
+test('existing checks can still use legacy templates without a resource ID', async () => {
+  const definition = {
+    steps: [{ ...aggregate, onFail: { title: 'Accounts', resourceType: 'account' } }],
+  };
+  expect(CheckDefinitionSchema.safeParse(definition).success).toBe(false);
+  // Model a persisted definition from before template validation was required.
+  const run = await execute(definition as CheckDefinition);
+  expect(run.status).toBe('failed');
+  expect(run.result.findings[0].title).toBe('Accounts');
+});
+
+test('invalid patterns in forEach filters, conditions and nested steps fail even without items', async () => {
+  const loop = {
+    type: 'forEach',
+    collection: 'metadata.empty',
+    itemAs: 'account',
+    resourceType: 'account',
+    resourceIdPath: 'account.name',
+    onPass: template,
+    onFail: template,
+  } as const;
+  for (const step of [
+    { ...loop, conditions: [], filter: unsupported },
+    { ...loop, conditions: [unsupported] },
+    { ...loop, conditions: [], steps: [{ ...aggregate, filter: unsupported }] },
+  ]) {
+    const run = await execute({ steps: [step] });
+    expect(run.status).toBe('error');
+    expect(run.error).toContain('RE2');
+  }
+});
+
+for (const interpret of [interpretDeclarativeSync, interpretDeclarativeDeviceSync]) {
+  test(`${interpret.name} checks stored patterns before collecting sync data`, async () => {
+    const { ctx, getResults } = createCheckContext({
+      manifest: { ...manifest, capabilities: ['checks'] },
+      organizationId: 'org_test',
+      connectionId: 'conn_test',
+      credentials: {},
+      metadata: { employees: [], devices: [] },
+    });
+    const sync = interpret({
+      definition: {
+        steps: [
+          { type: 'emit', result: 'pass', template },
+          {
+            type: 'branch',
+            condition: { field: 'metadata.name', operator: 'exists' },
+            then: [{ ...aggregate, filter: unsupported }],
+          },
+        ],
+        employeesPath: 'metadata.employees',
+        devicesPath: 'metadata.devices',
+        isDirectorySource: false,
+      },
+    });
+    await expect(sync.run(ctx)).rejects.toThrow(/RE2/);
+    expect(getResults().passingResults).toHaveLength(0);
+  });
+}
 
 test('reject invalid patterns when saving checks and sync definitions', () => {
   for (const value of [unsupported.value, 'a'.repeat(1025), '[', 42, undefined]) {
