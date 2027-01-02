@@ -1,5 +1,11 @@
 # Security alert review · 24 December 2026
 
+## Revalidation on 2 January 2027
+
+After merging [main at ff0cab791](https://github.com/Next-Degree/dilligent/commit/ff0cab791ec76bf34f933c8e1b57d4a26736aeb4), GitHub listed 41 open Dependabot alerts. The [table](security-triage-2026-12-24.tsv) adds 26 new alerts to the previous 84. The existing node-forge update covers 16. The other ten require glob 15.0.19 in the workspace and minimatch 11.0.30 in both lockfiles. No resolved version in either updated lockfile matches any of the 41 affected ranges. GitHub still needs to rescan main after merge.
+
+The review fixes also reject duplicate PostgreSQL negotiation options, validate RE2 patterns before saving and running checks, and align the MCP manifest with its lockfile. Invalid stored patterns now produce execution errors so dynamic checks remain inconclusive. CI uses the same clean install and Bun rebuild as publishing.
+
 ## Revalidation on 29 December 2026
 
 [Main at 1f853deab](https://github.com/Next-Degree/dilligent/commit/1f853deab98ba52d86ab509a1973dacdff6d664f) already resolved Semgrep #83 and Dependabot #403 and #414. All 42 earlier dismissals and their comments remain in place. GitHub still lists **24 Semgrep and 15 Dependabot alerts** on main. The [updated table](security-triage-2026-12-24.tsv) includes all 84 reviewed alerts and their follow-up status.
