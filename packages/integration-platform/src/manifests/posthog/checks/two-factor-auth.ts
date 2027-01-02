@@ -20,6 +20,7 @@ import {
   targetOrganizationsVariable,
   treatSsoAsTwoFactorVariable,
 } from '../variables';
+import { isServiceAccount, recordServiceAccount } from './service-accounts';
 
 const ENROL_REMEDIATION =
   'Ask the member to enable two-factor authentication from their PostHog account settings ' +
@@ -92,7 +93,8 @@ async function reportOrganizationEnforcement(options: {
  *
  * Verifies every PostHog organization member has 2FA enabled. Emits one row per person
  * keyed by lowercased email (`resourceType: 'user'`) so the result feeds the same
- * per-employee 2FA reporting as the other providers bound to the 2FA task.
+ * per-employee 2FA reporting as the other providers bound to the 2FA task. Service accounts
+ * are recorded separately; see `service-accounts.ts`.
  */
 export const twoFactorAuthCheck: IntegrationCheck = {
   id: 'posthog_two_factor_auth',
@@ -200,6 +202,18 @@ export const twoFactorAuthCheck: IntegrationCheck = {
           truncated,
           checkedAt,
         };
+
+        if (isServiceAccount(member)) {
+          recordServiceAccount({
+            ctx,
+            email,
+            name,
+            role,
+            organizationName: organization.name,
+            evidence,
+          });
+          continue;
+        }
 
         if (enabled || ssoCovered) {
           ctx.pass({

@@ -8,6 +8,12 @@ jest.mock('../risks/risks.module', () => ({
 jest.mock('./vendors.controller', () => ({
   VendorsController: class VendorsController {},
 }));
+jest.mock('./export/vendors-export.controller', () => ({
+  VendorsExportController: class VendorsExportController {},
+}));
+jest.mock('./export/vendors-export.service', () => ({
+  VendorsExportService: class VendorsExportService {},
+}));
 jest.mock('./discovery/discovered-vendors.controller', () => ({
   DiscoveredVendorsController: class DiscoveredVendorsController {},
 }));
@@ -50,6 +56,7 @@ jest.mock('./integration/vendor-integration.service', () => ({
 
 import { MODULE_METADATA } from '@nestjs/common/constants';
 import { DiscoveredVendorsController } from './discovery/discovered-vendors.controller';
+import { VendorsExportController } from './export/vendors-export.controller';
 import { VendorsController } from './vendors.controller';
 import { VendorsModule } from './vendors.module';
 
@@ -71,5 +78,19 @@ describe('VendorsModule routing', () => {
     expect(discoveredIndex).toBeGreaterThanOrEqual(0);
     expect(vendorsIndex).toBeGreaterThanOrEqual(0);
     expect(discoveredIndex).toBeLessThan(vendorsIndex);
+  });
+
+  it('registers the static CSV export route before the dynamic vendor ID route', () => {
+    const controllers: unknown = Reflect.getMetadata(
+      MODULE_METADATA.CONTROLLERS,
+      VendorsModule,
+    );
+    if (!Array.isArray(controllers)) {
+      throw new Error('VendorsModule controller metadata is missing');
+    }
+
+    const exportIndex = controllers.indexOf(VendorsExportController);
+    expect(exportIndex).toBeGreaterThanOrEqual(0);
+    expect(exportIndex).toBeLessThan(controllers.indexOf(VendorsController));
   });
 });

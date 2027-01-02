@@ -112,3 +112,16 @@ actions:
     update:
       x-speakeasy-mcp:
         disabled: true
+
+  # -- Risk register / vendor list CSV downloads -------------------------------
+  #   These return a CSV file attachment for the web UI's "Export CSV" button.
+  #   Agents already get the same data as JSON from GET /v1/risks and
+  #   GET /v1/vendors, so the file download is hidden from MCP.
+  - target: "$.paths['/v1/risks/export.csv'].get"
+    update:
+      x-speakeasy-mcp:
+        disabled: true
+  - target: "$.paths['/v1/vendors/export.csv'].get"
+    update:
+      x-speakeasy-mcp:
+        disabled: true
