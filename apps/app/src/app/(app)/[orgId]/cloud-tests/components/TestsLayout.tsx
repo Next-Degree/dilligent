@@ -189,7 +189,11 @@ export function TestsLayout({ initialFindings, initialProviders, orgId }: TestsL
         // Use dedicated cloud security endpoint
         const response = await api.post(`/v1/cloud-security/scan/${targetProvider.id}`, {});
         if (response.error) {
-          console.error(`Error scanning ${targetProvider.name}:`, response.error, 'Status:', response.status);
+          console.error('Cloud scan failed', {
+            provider: targetProvider.name,
+            status: response.status,
+            error: response.error,
+          });
           toast.error(`Failed to scan ${targetProvider.name}: ${response.error}`);
           return null;
         }

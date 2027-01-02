@@ -1,3 +1,4 @@
+import { compileMatchPattern } from './match-pattern';
 import type { Condition, FieldCondition, ComparisonOperator } from './types';
 
 /**
@@ -90,15 +91,10 @@ export function evaluateOperator(
       }
       return false;
 
-    case 'matches':
-      if (typeof fieldValue === 'string' && typeof compareValue === 'string') {
-        try {
-          return new RegExp(compareValue).test(fieldValue);
-        } catch {
-          return false;
-        }
-      }
-      return false;
+    case 'matches': {
+      const pattern = compileMatchPattern(compareValue);
+      return typeof fieldValue === 'string' && pattern.matcher(fieldValue).find();
+    }
 
     case 'in':
       if (Array.isArray(compareValue)) {

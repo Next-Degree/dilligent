@@ -14,6 +14,7 @@ import type {
   CodeStep,
 } from './types';
 import { SyncEmployeeSchema, SyncDeviceSchema } from './types';
+import { validateStoredPatterns } from './match-pattern';
 import { evaluateCondition, evaluateOperator, resolvePath } from './expression-evaluator';
 import { interpolate, interpolateTemplate } from './template-engine';
 import { publicFetch } from '../runtime/public-fetch';
@@ -52,6 +53,7 @@ export function interpretDeclarativeCheck(opts: {
 
       ctx.log(`Running declarative check: ${opts.name}`);
 
+      validateStoredPatterns(opts.definition.steps);
       for (const step of opts.definition.steps) {
         await executeStep(step, scope, ctx, opts.defaultSeverity || 'medium');
       }
@@ -86,6 +88,7 @@ export function interpretDeclarativeSync(opts: {
 
       ctx.log('Running declarative sync');
 
+      validateStoredPatterns(opts.definition.steps);
       for (const step of opts.definition.steps) {
         await executeStep(step, scope, ctx, opts.defaultSeverity || 'medium');
       }
@@ -145,6 +148,7 @@ export function interpretDeclarativeDeviceSync(opts: {
 
       ctx.log('Running declarative device sync');
 
+      validateStoredPatterns(opts.definition.steps);
       for (const step of opts.definition.steps) {
         await executeStep(step, scope, ctx, opts.defaultSeverity || 'medium');
       }

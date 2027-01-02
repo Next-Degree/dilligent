@@ -37,7 +37,7 @@ jobs:
           bun-version: '1.4.4'
 
       - name: Verify workflow security policy
-        run: bun test ./.github/tests/security-ci.test.ts ./.github/tests/dockerignore-env.test.ts
+        run: bun test ./.github/tests/security-ci.test.ts ./.github/tests/dockerignore-env.test.ts ./.github/tests/security-hardening.test.ts
 
       - name: Verify no hardcoded logo.dev keys
         run: bun test ./.github/tests/logo-dev-keys.test.ts
@@ -50,11 +50,20 @@ jobs:
       - name: Generate local Prisma client for typechecking
         run: bun run --filter @trycompai/db db:generate
 
-      - name: Run API tenant isolation regressions
+      - name: Verify database TLS and integration expression handling
+        run: >-
+          bun test ./packages/db/src/client.test.ts
+          ./packages/db/src/strip-ssl-mode.test.ts
+          ./packages/integration-platform/src/dsl/__tests__/expression-evaluator.test.ts
+          ./packages/integration-platform/src/dsl/__tests__/match-validation.test.ts
+
+      - name: Run API tenant isolation and encryption regressions
         working-directory: apps/api
         run: >-
           bunx --no-install jest --runInBand --runTestsByPath
           src/trigger/questionnaire/retired-questionnaire-tasks.spec.ts
+          src/secrets/encryption.util.spec.ts
+          src/integration-platform/controllers/dynamic-integrations.versioning.spec.ts
           src/questionnaire/questionnaire-security.spec.ts
           src/questionnaire/questionnaire.service.spec.ts
           src/vector-store/lib/core/find-similar.spec.ts
@@ -65,5 +74,6 @@ jobs:
           bunx --no-install vitest run --config vitest.config.mts
           'src/app/(app)/[orgId]/tasks/[taskId]/automation/[automationId]/actions/generate-suggestions.test.ts'
           src/lib/image-security.test.ts
+          src/lib/encryption.test.ts
           src/app/api/questionnaire/trigger-token/route.test.ts
           'src/app/(app)/[orgId]/questionnaire/hooks/useQuestionnaireParse.test.tsx'

@@ -61,50 +61,16 @@ vi.mock('@/components/file-uploader', () => ({
   ),
 }));
 
-// Mock @trycompai/ui components
-vi.mock('@trycompai/ui/accordion', () => ({
-  Accordion: ({ children }: any) => <div data-testid="accordion">{children}</div>,
-  AccordionContent: ({ children }: any) => <div data-testid="accordion-content">{children}</div>,
-  AccordionItem: ({ children }: any) => <div>{children}</div>,
-  AccordionTrigger: ({ children }: any) => <div data-testid="accordion-trigger">{children}</div>,
-}));
-
-vi.mock('@trycompai/ui/alert-dialog', () => ({
-  AlertDialog: ({ children, open }: any) =>
-    open ? <div data-testid="alert-dialog">{children}</div> : null,
-  AlertDialogAction: ({ children, onClick }: any) => (
-    <button data-testid="alert-dialog-action" onClick={onClick}>{children}</button>
-  ),
-  AlertDialogCancel: ({ children }: any) => <button>{children}</button>,
-  AlertDialogContent: ({ children }: any) => <div>{children}</div>,
-  AlertDialogDescription: ({ children }: any) => <p>{children}</p>,
-  AlertDialogFooter: ({ children }: any) => <div>{children}</div>,
-  AlertDialogHeader: ({ children }: any) => <div>{children}</div>,
-  AlertDialogTitle: ({ children }: any) => <h2>{children}</h2>,
-}));
-
-vi.mock('@trycompai/ui/button', () => ({
-  Button: ({ children, onClick, disabled, ...props }: any) => (
-    <button onClick={onClick} disabled={disabled} {...props}>
-      {children}
-    </button>
-  ),
-}));
-
-vi.mock('@trycompai/ui', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-}));
-
-// Mock lucide-react
-vi.mock('lucide-react', () => ({
-  ChevronLeft: () => <span data-testid="chevron-left-icon" />,
-  ChevronRight: () => <span data-testid="chevron-right-icon" />,
-  Download: () => <span data-testid="download-icon" />,
-  FileText: () => <span data-testid="file-text-icon" />,
-  Loader2: () => <span data-testid="loader-icon" />,
-  Trash2: () => <span data-testid="trash-icon" />,
-  Upload: () => <span data-testid="upload-icon" />,
-}));
+vi.mock('@trycompai/design-system', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@trycompai/design-system')>();
+  return {
+    ...actual,
+    Accordion: ({ children }: React.PropsWithChildren) => <div data-testid="accordion">{children}</div>,
+    AccordionItem: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
+    AccordionTrigger: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
+    AccordionContent: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
+  };
+});
 
 // Mock sonner
 vi.mock('sonner', () => ({
@@ -180,7 +146,7 @@ describe('AdditionalDocumentsSection', () => {
 
       render(<AdditionalDocumentsSection {...defaultProps} />);
 
-      expect(screen.getByTestId('trash-icon')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Delete test-document.pdf' })).toBeInTheDocument();
     });
 
     it('does not render delete buttons for documents when user lacks questionnaire:create permission', () => {
@@ -188,7 +154,7 @@ describe('AdditionalDocumentsSection', () => {
 
       render(<AdditionalDocumentsSection {...defaultProps} />);
 
-      expect(screen.queryByTestId('trash-icon')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Delete test-document.pdf' })).not.toBeInTheDocument();
     });
 
     it('still renders the accordion and document list without create permission', () => {

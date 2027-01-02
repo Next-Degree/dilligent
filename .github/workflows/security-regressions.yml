@@ -311,11 +311,18 @@ jobs:
           src/lib/background/handlers-sender.test.ts
           src/lib/dom/visible-decision.test.ts
           src/lib/dom/attribute-lookup.test.ts
+      - name: Match the standalone MCP publish environment
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.x'
       - name: Install standalone MCP dependencies
         working-directory: apps/mcp-server
         run: |
-          bun install
-          node node_modules/bun/install.js
+          npm ci --ignore-scripts
+          npm rebuild bun
       - name: MCP security tests and package build
         working-directory: apps/mcp-server
         run: bun run build && bun run test && bun run lint
+      - name: Validate the MCP bundle with the patched Zod dependency
+        working-directory: apps/mcp-server
+        run: bun run mcpb:build && test -s mcp-server.mcpb

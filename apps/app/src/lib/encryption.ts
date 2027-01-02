@@ -35,7 +35,7 @@ export async function encrypt(text: string): Promise<EncryptedData> {
   const salt = randomBytes(SALT_LENGTH);
   const iv = randomBytes(IV_LENGTH);
   const key = await deriveKey(secretKey, salt);
-  const cipher = createCipheriv(ALGORITHM, key, iv);
+  const cipher = createCipheriv(ALGORITHM, key, iv, { authTagLength: TAG_LENGTH });
 
   const encrypted = Buffer.concat([cipher.update(text, 'utf8'), cipher.final()]);
 
@@ -58,11 +58,12 @@ export async function decrypt(encryptedData: EncryptedData): Promise<string> {
   const encrypted = Buffer.from(encryptedData.encrypted, 'base64');
   const iv = Buffer.from(encryptedData.iv, 'base64');
   const tag = Buffer.from(encryptedData.tag, 'base64');
+  if (tag.length !== TAG_LENGTH) throw new Error('Invalid authentication tag length');
   const salt = Buffer.from(encryptedData.salt, 'base64');
 
   const key = await deriveKey(secretKey, salt);
 
-  const decipher = createDecipheriv(ALGORITHM, key, iv);
+  const decipher = createDecipheriv(ALGORITHM, key, iv, { authTagLength: TAG_LENGTH });
   decipher.setAuthTag(tag);
 
   const decrypted = Buffer.concat([decipher.update(encrypted), decipher.final()]);

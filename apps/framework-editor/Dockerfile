@@ -105,6 +105,8 @@ ENV NODE_ENV=production
 
 # server.js honours $PORT (platforms like Railway inject it); 3000 is the default.
 # If the Railway service pins a target port, set PORT to the same value.
+RUN mkdir -p apps/framework-editor/.next/cache && chown -R node:node apps/framework-editor/.next/cache
+USER node
 EXPOSE 3000
 
 CMD ["node", "apps/framework-editor/server.js"]

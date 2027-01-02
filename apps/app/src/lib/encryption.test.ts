@@ -29,6 +29,12 @@ describe('encryption', () => {
     await expect(decrypt(encrypted)).resolves.toBe('client-secret-value');
   });
 
+  it('rejects a truncated authentication tag', async () => {
+    const encrypted = await encrypt('value');
+    const tag = Buffer.from(encrypted.tag, 'base64').subarray(0, 12).toString('base64');
+    await expect(decrypt({ ...encrypted, tag })).rejects.toThrow();
+  });
+
   it('has no module directive', () => {
     const source = readFileSync(join(__dirname, 'encryption.ts'), 'utf8');
 

@@ -22,6 +22,10 @@ import { ProviderRepository } from '../repositories/provider.repository';
 import { CheckRunRepository } from '../repositories/check-run.repository';
 import { DynamicManifestLoaderService } from '../services/dynamic-manifest-loader.service';
 import {
+  parseDynamicDefinition,
+  parseManifestUpdate,
+} from './validate-dynamic-definition';
+import {
   validateIntegrationDefinition,
   SyncDefinitionSchema,
 } from '@trycompai/integration-platform';
@@ -287,7 +291,7 @@ export class DynamicIntegrationsController {
       );
     }
 
-    await this.dynamicIntegrationRepo.update(id, body);
+    await this.dynamicIntegrationRepo.update(id, parseManifestUpdate(body));
     await this.loaderService.invalidateCache();
 
     return { success: true };
@@ -338,7 +342,10 @@ export class DynamicIntegrationsController {
       description: body.description as string,
       taskMapping: body.taskMapping as string | undefined,
       defaultSeverity: body.defaultSeverity as string | undefined,
-      definition: body.definition as Prisma.InputJsonValue,
+      definition: parseDynamicDefinition({
+        definition: body.definition,
+        kind: 'check',
+      }),
       variables: body.variables as Prisma.InputJsonValue | undefined,
       isEnabled: (body.isEnabled as boolean) ?? true,
       sortOrder: (body.sortOrder as number) ?? 0,
@@ -366,6 +373,12 @@ export class DynamicIntegrationsController {
     // `source`/`note` are versioning metadata, not check columns — pull them out
     // so they're never forwarded to the check update.
     const { source, note, ...updateData } = body;
+    if ('definition' in updateData) {
+      updateData.definition = parseDynamicDefinition({
+        definition: updateData.definition,
+        kind: 'check',
+      });
+    }
 
     // Snapshot the current (pre-change) logic so this edit can be rolled back.
     // Best-effort: a versioning failure must NEVER block the actual update.
@@ -447,6 +460,11 @@ export class DynamicIntegrationsController {
       throw new HttpException('Version not found', HttpStatus.NOT_FOUND);
     }
 
+    const definition = parseDynamicDefinition({
+      definition: version.definition,
+      kind: 'check',
+    });
+
     // Snapshot the current state first so a restore can itself be undone.
     // Best-effort: never block the restore on a versioning failure.
     try {
@@ -464,7 +482,7 @@ export class DynamicIntegrationsController {
     }
 
     await this.dynamicCheckRepo.update(checkId, {
-      definition: version.definition as Prisma.InputJsonValue,
+      definition,
       variables: version.variables as Prisma.InputJsonValue,
     });
     await this.loaderService.invalidateCache();

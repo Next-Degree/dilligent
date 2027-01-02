@@ -107,6 +107,17 @@ describe('SettingsTabs permission gating', () => {
     expect(screen.queryByTestId('page-layout')).not.toBeInTheDocument();
   });
 
+  it('compares the organization segment literally when selecting the role layout', () => {
+    mockPathname = '/org-1/settings/roles/new';
+    render(
+      <SettingsTabs orgId="org.1" showBrowserTab={false}>
+        <div>child content</div>
+      </SettingsTabs>,
+    );
+
+    expect(screen.getByTestId('page-layout')).toBeInTheDocument();
+  });
+
   it('lets billing render its own page layout for header actions', () => {
     setMockPermissions(ADMIN_PERMISSIONS);
     mockPathname = '/org-1/settings/billing';

@@ -31,10 +31,9 @@ export class PrismaExtension implements BuildExtension {
   private _resolvedSchemaPath?: string;
 
   constructor(private options: PrismaExtensionOptions) {
-    this.moduleExternals = [
-      '@prisma/client',
-      '@trycompai/db',
-    ];
+    // Bundle the workspace TLS policy instead of resolving it from an older
+    // published db package in the worker. Prisma itself stays external.
+    this.moduleExternals = ['@prisma/client'];
   }
 
   externalsForTarget(target: any) {

@@ -16,8 +16,10 @@ export function SettingsTabs({ orgId, children }: SettingsTabsProps) {
   const { hasPermission } = usePermissions();
 
   // Pages that handle their own PageLayout (with breadcrumbs)
+  const rolePrefix = `/${orgId}/settings/roles/`;
+  const role = pathname.startsWith(rolePrefix) ? pathname.slice(rolePrefix.length) : '';
   const hasOwnLayout =
-    pathname.match(new RegExp(`^/${orgId}/settings/roles/(?:new|[^/]+)$`)) !== null ||
+    (role.length > 0 && !role.includes('/')) ||
     pathname.startsWith(`/${orgId}/settings/billing`);
 
   if (hasOwnLayout) {

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'bun:test';
 
+import { resolvePostgresConfig } from './ssl-config';
+
 function stripSslMode(connectionString: string): string {
-  const url = new URL(connectionString);
-  url.searchParams.delete('sslmode');
-  return url.toString();
+  return resolvePostgresConfig(connectionString).connectionString;
 }
 
 describe('stripSslMode', () => {

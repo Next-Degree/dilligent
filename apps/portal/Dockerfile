@@ -139,6 +139,8 @@ ENV NODE_ENV=production
 ENV NODE_EXTRA_CA_CERTS=/app/certs/prod-ca-2021.crt
 
 # server.js honours $PORT (platforms like Railway inject it); 3000 is the default.
+RUN mkdir -p apps/portal/.next/cache && chown -R node:node apps/portal/.next/cache
+USER node
 EXPOSE 3000
 
 CMD ["node", "apps/portal/server.js"]
