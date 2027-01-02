@@ -6,6 +6,8 @@ After merging [main at ff0cab791](https://github.com/Next-Degree/dilligent/commi
 
 The review fixes also reject duplicate PostgreSQL negotiation options, validate RE2 patterns before saving and running checks, and align the MCP manifest with its lockfile. Invalid stored patterns now produce execution errors so dynamic checks remain inconclusive. CI uses the same clean install and Bun rebuild as publishing.
 
+The follow-up audit found [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) outside the 41 Dependabot alerts. The standalone MCP packaging tool requested Zod 3 and installed 3.25.76. The package override now uses the server's patched Zod 4.6.7. CI builds the bundle to check compatibility. Revisit the override when the packaging tool supports Zod 4 directly.
+
 ## Revalidation on 29 December 2026
 
 [Main at 1f853deab](https://github.com/Next-Degree/dilligent/commit/1f853deab98ba52d86ab509a1973dacdff6d664f) already resolved Semgrep #83 and Dependabot #403 and #414. All 42 earlier dismissals and their comments remain in place. GitHub still lists **24 Semgrep and 15 Dependabot alerts** on main. The [updated table](security-triage-2026-12-24.tsv) includes all 84 reviewed alerts and their follow-up status.

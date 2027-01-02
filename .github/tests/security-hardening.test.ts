@@ -6,9 +6,13 @@ const read = (file: string) => readFileSync(resolve(import.meta.dir, '../..', fi
 
 test('standalone MCP dependency ranges match the release lockfile', () => {
   const manifest = JSON.parse(read('apps/mcp-server/package.json'));
-  const locked = JSON.parse(read('apps/mcp-server/package-lock.json')).packages[''];
+  const packages = JSON.parse(read('apps/mcp-server/package-lock.json')).packages;
+  const locked = packages[''];
   expect(manifest.dependencies).toEqual(locked.dependencies);
   expect(manifest.devDependencies).toEqual(locked.devDependencies);
+  expect(manifest.overrides.zod).toEqual(manifest.dependencies.zod);
+  expect(Object.keys(packages).filter((path) => path.endsWith('/zod'))).toEqual(['node_modules/zod']);
+  expect(Bun.semver.satisfies(packages['node_modules/zod'].version, '>=4.6.6')).toBe(true);
   expect(read('apps/mcp-server/.npmrc')).toContain('min-release-age=7');
 });
 

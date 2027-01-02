@@ -323,3 +323,6 @@ jobs:
       - name: MCP security tests and package build
         working-directory: apps/mcp-server
         run: bun run build && bun run test && bun run lint
+      - name: Validate the MCP bundle with the patched Zod dependency
+        working-directory: apps/mcp-server
+        run: bun run mcpb:build && test -s mcp-server.mcpb
