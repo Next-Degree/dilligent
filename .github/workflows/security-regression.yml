@@ -55,6 +55,7 @@ jobs:
           bun test ./packages/db/src/client.test.ts
           ./packages/db/src/strip-ssl-mode.test.ts
           ./packages/integration-platform/src/dsl/__tests__/expression-evaluator.test.ts
+          ./packages/integration-platform/src/dsl/__tests__/match-validation.test.ts
 
       - name: Run API tenant isolation and encryption regressions
         working-directory: apps/api
@@ -62,6 +63,7 @@ jobs:
           bunx --no-install jest --runInBand --runTestsByPath
           src/trigger/questionnaire/retired-questionnaire-tasks.spec.ts
           src/secrets/encryption.util.spec.ts
+          src/integration-platform/controllers/dynamic-integrations.versioning.spec.ts
           src/questionnaire/questionnaire-security.spec.ts
           src/questionnaire/questionnaire.service.spec.ts
           src/vector-store/lib/core/find-similar.spec.ts

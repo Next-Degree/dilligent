@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { HttpException } from '@nestjs/common';
+import { BadRequestException, HttpException } from '@nestjs/common';
 import { DynamicIntegrationsController } from './dynamic-integrations.controller';
 import { InternalTokenGuard } from '../../auth/internal-token.guard';
 import { DynamicIntegrationRepository } from '../repositories/dynamic-integration.repository';
@@ -9,10 +9,6 @@ import { CheckRunRepository } from '../repositories/check-run.repository';
 import { DynamicManifestLoaderService } from '../services/dynamic-manifest-loader.service';
 
 jest.mock('@db', () => ({ db: {} }));
-jest.mock('@trycompai/integration-platform', () => ({
-  validateIntegrationDefinition: jest.fn(),
-  SyncDefinitionSchema: { parse: jest.fn() },
-}));
 
 describe('DynamicIntegrationsController — check versioning', () => {
   let controller: DynamicIntegrationsController;
@@ -27,7 +23,9 @@ describe('DynamicIntegrationsController — check versioning', () => {
     variables: [{ key: 'region' }],
   };
 
+  const integrationRepo = { findById: jest.fn(), update: jest.fn() };
   const dynamicCheckRepo = {
+    create: jest.fn(),
     findById: jest.fn(),
     update: jest.fn(),
     recordVersion: jest.fn(),
@@ -38,6 +36,7 @@ describe('DynamicIntegrationsController — check versioning', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    integrationRepo.findById.mockResolvedValue({ id: INTEGRATION_ID });
     dynamicCheckRepo.findById.mockResolvedValue(oldCheck);
     dynamicCheckRepo.update.mockResolvedValue(oldCheck);
     dynamicCheckRepo.recordVersion.mockResolvedValue({ id: 'dckv_1' });
@@ -46,7 +45,7 @@ describe('DynamicIntegrationsController — check versioning', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DynamicIntegrationsController],
       providers: [
-        { provide: DynamicIntegrationRepository, useValue: {} },
+        { provide: DynamicIntegrationRepository, useValue: integrationRepo },
         { provide: DynamicCheckRepository, useValue: dynamicCheckRepo },
         { provide: ProviderRepository, useValue: {} },
         { provide: CheckRunRepository, useValue: {} },
@@ -58,6 +57,44 @@ describe('DynamicIntegrationsController — check versioning', () => {
       .compile();
 
     controller = module.get(DynamicIntegrationsController);
+  });
+
+  it('rejects unsupported match patterns before saving or snapshotting', async () => {
+    const definition = {
+      steps: [
+        {
+          type: 'branch',
+          condition: {
+            field: 'name',
+            operator: 'matches',
+            value: '^admin(?=-)',
+          },
+          then: [],
+        },
+      ],
+    };
+    dynamicCheckRepo.findVersionById.mockResolvedValueOnce({
+      checkId: CHECK_ID,
+      definition,
+    });
+    await expect(
+      controller.addCheck(INTEGRATION_ID, { definition }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      controller.updateCheck(INTEGRATION_ID, CHECK_ID, { definition }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      controller.restoreCheckVersion(INTEGRATION_ID, CHECK_ID, 'v1'),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    for (const field of ['syncDefinition', 'deviceSyncDefinition']) {
+      await expect(
+        controller.update(INTEGRATION_ID, { [field]: definition }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
+    expect(dynamicCheckRepo.create).not.toHaveBeenCalled();
+    expect(dynamicCheckRepo.recordVersion).not.toHaveBeenCalled();
+    expect(dynamicCheckRepo.update).not.toHaveBeenCalled();
+    expect(integrationRepo.update).not.toHaveBeenCalled();
   });
 
   describe('updateCheck', () => {

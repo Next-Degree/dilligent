@@ -38,6 +38,9 @@ export function resolveSslConfig(
 export function resolvePostgresConfig(databaseUrl: string) {
   const url = new URL(databaseUrl);
   if (url.searchParams.has('host')) throw new Error('Set the database host in the URL authority');
+  // URLSearchParams.get reads the first value, but pg uses the last.
+  const negotiation = url.searchParams.getAll('sslnegotiation');
+  if (negotiation.length > 1) throw new Error('Duplicate sslnegotiation options');
   const ssl = resolveSslConfig(databaseUrl);
   if (!ssl) return { connectionString: databaseUrl, ssl };
 
@@ -48,7 +51,7 @@ export function resolvePostgresConfig(databaseUrl: string) {
   url.searchParams.delete('ssl');
   url.searchParams.delete('sslmode');
   // In a URL, pg converts direct negotiation to ssl=true, losing the proxy verifier.
-  if (url.searchParams.get('sslnegotiation') === 'direct') {
+  if (negotiation[0] === 'direct') {
     url.searchParams.delete('sslnegotiation');
     return { connectionString: url.toString(), ssl, sslnegotiation: 'direct' as const };
   }

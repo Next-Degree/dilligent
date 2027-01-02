@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { validateMatchPattern } from './match-pattern';
 
 // ============================================================================
 // Expression Operators
@@ -34,7 +35,7 @@ export const ConditionSchema: z.ZodType<Condition> = z.lazy(() =>
       field: z.string(),
       operator: ComparisonOperator,
       value: z.unknown().optional(),
-    }),
+    }).superRefine(validateMatchPattern),
     z.object({
       op: z.literal('and'),
       conditions: z.array(ConditionSchema),
@@ -178,7 +179,7 @@ export const AggregateStepSchema = z.object({
   condition: z.object({
     operator: ComparisonOperator,
     value: z.unknown(),
-  }),
+  }).superRefine(validateMatchPattern),
   onPass: ResultTemplateSchema,
   onFail: ResultTemplateSchema,
 });

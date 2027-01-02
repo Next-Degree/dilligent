@@ -4,6 +4,28 @@ import { resolve } from 'node:path';
 
 const read = (file: string) => readFileSync(resolve(import.meta.dir, '../..', file), 'utf8');
 
+test('standalone MCP dependency ranges match the release lockfile', () => {
+  const manifest = JSON.parse(read('apps/mcp-server/package.json'));
+  const locked = JSON.parse(read('apps/mcp-server/package-lock.json')).packages[''];
+  expect(manifest.dependencies).toEqual(locked.dependencies);
+  expect(manifest.devDependencies).toEqual(locked.devDependencies);
+  expect(read('apps/mcp-server/.npmrc')).toContain('min-release-age=7');
+});
+
+test('MCP CI and publishing install from the lockfile and rebuild only Bun', () => {
+  for (const [file, job] of [
+    ['security-regressions.yml', 'regressions'],
+    ['sdk_publish.yaml', 'publish'],
+  ]) {
+    const workflow = Bun.YAML.parse(read(`.github/workflows/${file}`));
+    const commands = workflow.jobs[job].steps
+      .map((step: { run?: string }) => step.run?.trim())
+      .filter(Boolean)
+      .join('\n');
+    expect(commands).toContain('npm ci --ignore-scripts\nnpm rebuild bun');
+  }
+});
+
 const signing = {
   unix: [
     'MAC_CSC_LINK',

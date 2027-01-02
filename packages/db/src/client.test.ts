@@ -32,6 +32,17 @@ describe('database TLS', () => {
     ).toBeInstanceOf(Error);
   });
 
+  for (const [first, second] of [
+    ['postgres', 'direct'],
+    ['direct', 'postgres'],
+    ['direct', 'direct'],
+  ]) {
+    it(`rejects duplicate sslnegotiation values (${first}, ${second})`, () => {
+      const url = `postgresql://nlb.example.com/db?sslnegotiation=${first}&sslnegotiation=${second}`;
+      expect(() => resolvePostgresConfig(url)).toThrow(/duplicate sslnegotiation/i);
+    });
+  }
+
   it('preserves the proxy verifier with direct SSL negotiation', () => {
     const config = resolvePostgresConfig('postgresql://db.example.com/db?sslnegotiation=direct');
     expect(config).toMatchObject({

@@ -1,4 +1,4 @@
-import { RE2JS } from 're2js';
+import { compileMatchPattern } from './match-pattern';
 import type { Condition, FieldCondition, ComparisonOperator } from './types';
 
 /**
@@ -91,17 +91,10 @@ export function evaluateOperator(
       }
       return false;
 
-    case 'matches':
-      if (typeof fieldValue === 'string' && typeof compareValue === 'string') {
-        // Bound compilation cost and use linear-time matching for provider data.
-        if (compareValue.length > 1024) return false;
-        try {
-          return RE2JS.compile(compareValue).matcher(fieldValue).find();
-        } catch {
-          return false;
-        }
-      }
-      return false;
+    case 'matches': {
+      const pattern = compileMatchPattern(compareValue);
+      return typeof fieldValue === 'string' && pattern.matcher(fieldValue).find();
+    }
 
     case 'in':
       if (Array.isArray(compareValue)) {
